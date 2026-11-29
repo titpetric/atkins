@@ -19,18 +19,6 @@ import (
 	"github.com/titpetric/atkins/version"
 )
 
-// loadSkillPipelines loads skill pipelines from the project-local .atkins/skills/ directory,
-// then from the .atkins/skills/ of every parent folder unless jailed.
-// workspaceDir is the folder containing .atkins/ (used as Dir for skills without when:).
-// startDir is where to start searching for when: files (typically user's cwd).
-func loadSkillPipelines(workspaceDir string, startDir string, opts *Options) ([]*model.Pipeline, error) {
-	loader := runner.NewSkillsLoader(workspaceDir, startDir)
-	if !opts.Jail {
-		loader.AddParentWorkspaces()
-	}
-	return loadSkills(loader, opts)
-}
-
 // pipelineJobs is one pipeline and the jobs resolved onto it.
 type pipelineJobs struct {
 	pipeline *model.Pipeline
@@ -106,13 +94,11 @@ func runPipeline(ctx context.Context, opts *Options, args []string) error {
 	}
 
 	// These flags handle the whole invocation: they open the
-	// configuration menu, vendor skills into the repository or report
-	// the recorded runs, and exit.
+	// configuration menu, report the recorded runs or prune the
+	// database, and exit.
 	switch {
 	case opts.Config:
 		return runConfig(cwd)
-	case opts.Vendor:
-		return runVendor(cwd, opts)
 	case opts.Stats:
 		return runStats(ctx, settings, opts)
 	case opts.Prune:
@@ -146,8 +132,8 @@ func runPipeline(ctx context.Context, opts *Options, args []string) error {
 		opts.Jobs = append(opts.Jobs, arg)
 	}
 
-	// Save original working directory for global skill when.files checks,
-	// since cwd may change during configuration/environment discovery.
+	// Save the original working directory for a job's when: block, since
+	// cwd changes to the folder of a discovered pipeline file.
 	originalCwd, _ := os.Getwd()
 
 	// Check stdin first (before file discovery)
@@ -170,9 +156,8 @@ func runPipeline(ctx context.Context, opts *Options, args []string) error {
 		var configDir string
 
 		if fileExplicitlySet {
-			// If the user passed -f/--file, use it directly. Its folder
-			// is where the skills load from, as for a discovered file;
-			// atkins stays in the working directory.
+			// If the user passed -f/--file, use it directly. atkins
+			// stays in the working directory.
 			absPath, err = filepath.Abs(opts.File)
 			if err != nil {
 				return fmt.Errorf("%s %v", colors.BrightRed("ERROR:"), err)
@@ -180,74 +165,20 @@ func runPipeline(ctx context.Context, opts *Options, args []string) error {
 			configDir = filepath.Dir(absPath)
 		} else {
 			// Discover the configuration file by traversing parent directories
-			var configPath string
-			var discoverErr error
-			configPath, configDir, discoverErr = runner.DiscoverConfigFromCwd()
-			if discoverErr != nil && configPath != "" {
-				// No configuration file found: try environment autodiscovery
-				env, envErr := runner.DiscoverEnvironmentFromCwd()
-				if envErr != nil {
-					// Neither configuration nor environment found
-					return fmt.Errorf("%s %v", colors.BrightRed("ERROR:"), discoverErr)
-				}
-
-				// Change to the discovered project root
-				if err := os.Chdir(env.Root); err != nil {
-					return fmt.Errorf("%s failed to change directory to %s: %v", colors.BrightRed("ERROR:"), env.Root, err)
-				}
-
-				// Load and merge skill pipelines
-				pipelines, err = loadSkillPipelines(env.Root, originalCwd, opts)
-				if err != nil {
-					return fmt.Errorf("%s %v", colors.BrightRed("ERROR:"), err)
-				}
-				opts.File = "<autodiscovered>"
-				goto pipelineReady
-			}
-			absPath = configPath
-			opts.File = configPath
-
-			// Only change directory when discovery finds a configuration file (not just an .atkins/ folder).
-			// For skills-only mode, stay in user's working directory.
-			if configPath != "" {
-				if err := os.Chdir(configDir); err != nil {
-					return fmt.Errorf("%s failed to change directory to %s: %v", colors.BrightRed("ERROR:"), configDir, err)
-				}
-			}
-		}
-
-		// Load and parse pipeline from detected configuration path.
-		// An .atkins folder here leaves the configuration path empty.
-		if absPath != "" {
-			pipelines, err = runner.LoadPipeline(absPath)
+			absPath, configDir, err = runner.DiscoverConfigFromCwd()
 			if err != nil {
-				return fmt.Errorf("%s %s", colors.BrightRed("ERROR:"), err)
+				return fmt.Errorf("%s %v", colors.BrightRed("ERROR:"), err)
 			}
+			opts.File = absPath
 
-			// Merge autodiscovered skills into the loaded pipeline
-			if skillPipelines, skillErr := loadSkillPipelines(configDir, originalCwd, opts); skillErr == nil {
-				pipelines = append(pipelines, skillPipelines...)
-			}
-		} else {
-			// .atkins/ folder detected without a configuration file - load skills as primary pipelines
-			opts.File = ".atkins/"
-			if skillPipelines, skillErr := loadSkillPipelines(configDir, originalCwd, opts); skillErr == nil {
-				pipelines = skillPipelines
+			if err := os.Chdir(configDir); err != nil {
+				return fmt.Errorf("%s failed to change directory to %s: %v", colors.BrightRed("ERROR:"), configDir, err)
 			}
 		}
-	}
 
-pipelineReady:
-
-	// Always merge global skills from $HOME/.atkins/skills/ (unless jailed).
-	// Local .atkins/skills/ load first: skip globals already loaded by ID.
-	if !opts.Jail {
-		if home, err := os.UserHomeDir(); err == nil {
-			globalLoader := runner.NewSkillsLoader(originalCwd, originalCwd)
-			globalLoader.SkillsDirs = []string{filepath.Join(home, ".atkins", "skills")}
-			if globalPipelines, globalErr := loadSkills(globalLoader, opts); globalErr == nil {
-				pipelines = runner.MergeSkills(pipelines, globalPipelines)
-			}
+		pipelines, err = runner.LoadPipeline(absPath)
+		if err != nil {
+			return fmt.Errorf("%s %s", colors.BrightRed("ERROR:"), err)
 		}
 	}
 
@@ -268,22 +199,9 @@ pipelineReady:
 		}
 	}
 
-	// Save all pipelines for cross-pipeline task references
-	allPipelines := pipelines
-
 	// Handle list mode
 	if opts.List {
-		// If the user names a job/skill, filter to that pipeline
-		if len(opts.Jobs) > 0 {
-			for _, p := range pipelines {
-				if p.ID == opts.Jobs[0] {
-					pipelines = []*model.Pipeline{p}
-					break
-				}
-			}
-		}
-
-		listOpts := runner.OutputOptions{All: opts.All}
+		listOpts := runner.OutputOptions{}
 		listOpts.Dir, _ = os.Getwd()
 
 		if opts.JSON {
@@ -293,11 +211,11 @@ pipelineReady:
 			return runner.ListPipelinesYAML(pipelines, listOpts)
 		}
 
-		fmt.Print(runner.ListPipelines(runner.ActivePipelines(pipelines)))
+		fmt.Print(runner.ListPipelines(pipelines))
 		return nil
 	}
 
-	// When no jobs specified, run the default job from main pipeline
+	// When no jobs specified, run the default job from the pipeline
 	if len(opts.Jobs) == 0 {
 		opts.Jobs = []string{"default"}
 	}
@@ -306,17 +224,6 @@ pipelineReady:
 	pipelineJobsMap := make(map[*model.Pipeline]*pipelineJobs)
 	var pipelineOrder []*model.Pipeline
 	resolver := runner.NewTaskResolver(pipelines)
-
-	// For implicit "default", resolve against the primary pipeline only
-	// to avoid matching skill defaults when the main pipeline has none.
-	if len(pipelines) > 0 {
-		primaryResolver := runner.NewTaskResolver(pipelines[:1])
-		if target, err := primaryResolver.Resolve("default"); err == nil {
-			_ = target // primary has default, resolver will find it
-		} else if len(opts.Jobs) == 1 && opts.Jobs[0] == "default" {
-			resolver = primaryResolver
-		}
-	}
 
 	var targets []*model.ResolvedTask
 	for _, jobName := range opts.Jobs {
@@ -327,11 +234,7 @@ pipelineReady:
 			if errors.As(err, &fuzzyErr) {
 				fmt.Fprintf(os.Stderr, "%s found %d matching jobs:\n\n", colors.BrightYellow("INFO:"), len(fuzzyErr.Matches))
 				for _, match := range fuzzyErr.Matches {
-					displayName := match.Name
-					if match.Pipeline.ID != "" {
-						displayName = match.Pipeline.ID + ":" + match.Name
-					}
-					fmt.Fprintf(os.Stderr, "  - %s\n", colors.BrightOrange(displayName))
+					fmt.Fprintf(os.Stderr, "  - %s\n", colors.BrightOrange(match.Name))
 				}
 				os.Exit(1)
 			}
@@ -351,12 +254,7 @@ pipelineReady:
 			pipelineJobsMap[pipeline] = &pipelineJobs{pipeline: pipeline}
 			pipelineOrder = append(pipelineOrder, pipeline)
 		}
-		// Strip pipeline ID prefix since RunPipeline uses raw job map keys
-		resolvedName := target.Name
-		if pipeline.ID != "" {
-			resolvedName = strings.TrimPrefix(resolvedName, pipeline.ID+":")
-		}
-		pipelineJobsMap[pipeline].jobs = append(pipelineJobsMap[pipeline].jobs, resolvedName)
+		pipelineJobsMap[pipeline].jobs = append(pipelineJobsMap[pipeline].jobs, target.Name)
 	}
 
 	if err := checkJobArgs(opts.Args, opts.Jobs, targets); err != nil {
@@ -369,7 +267,7 @@ pipelineReady:
 	// opens, the recorder stays nil and the pipeline runs unrecorded.
 	recorder := openRecorder(settings, opts)
 
-	exitCode, _ := runPipelines(ctx, opts, pipelineOrder, pipelineJobsMap, allPipelines, recorder.recorder)
+	exitCode, _ := runPipelines(ctx, opts, pipelineOrder, pipelineJobsMap, recorder.recorder)
 
 	// Closed here and not deferred: the exit below skips every defer,
 	// and a sqlite file left open keeps its write-ahead log unmerged.
@@ -393,7 +291,6 @@ func runPipelines(
 	opts *Options,
 	pipelineOrder []*model.Pipeline,
 	pipelineJobsMap map[*model.Pipeline]*pipelineJobs,
-	allPipelines []*model.Pipeline,
 	recorder runner.Recorder,
 ) (int, error) {
 	exitCode := 0
@@ -409,7 +306,6 @@ func runPipelines(
 			FinalOnly:    opts.FinalOnly,
 			JSON:         opts.JSON,
 			YAML:         opts.YAML,
-			AllPipelines: allPipelines,
 			Recorder:     recorder,
 			Args:         opts.Args,
 		})
@@ -490,7 +386,7 @@ func openRecorder(settings *config.Config, opts *Options) recording {
 
 // openStorage opens the databases a run records to: the project's, the
 // workspace's, which the configuration names or $HOME holds, and the
-// mirrors named after it.
+// mirrors beside them.
 func openStorage(settings *config.Config) ([]*storage.Storage, error) {
 	return storage.NewStorage(settings.Storage.Database)
 }

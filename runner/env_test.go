@@ -48,7 +48,7 @@ func TestEnvSanitizedKeepsTheReceiver(t *testing.T) {
 	sanitized := env.Sanitized()
 	sanitized["ADDED"] = "value"
 
-	// The copy is the caller's to extend; the receiver keeps what it had.
+	// The copy is the caller's to extend; the receiver keeps its values.
 	assert.Equal(t, "enrolment-secret", env["ATKINS_AGENT_TOKEN"])
 	assert.NotContains(t, env, "ADDED")
 }

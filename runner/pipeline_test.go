@@ -251,9 +251,8 @@ func TestErrorHandling(t *testing.T) {
 			assert.NotEmpty(t, pipelines)
 
 			err = runner.RunPipeline(t.Context(), pipelines[0], runner.PipelineOptions{
-				Jobs:         []string{"default"},
-				JSON:         true,
-				AllPipelines: pipelines,
+				Jobs: []string{"default"},
+				JSON: true,
 			})
 			assert.Error(t, err, "expected pipeline to fail for %s", tt.fixture)
 			tt.checkErr(t, err)
@@ -270,10 +269,9 @@ func TestNewPipeline(t *testing.T) {
 
 	var transcript bytes.Buffer
 	var p *runner.Pipeline = runner.NewPipeline(pipeline, runner.PipelineOptions{
-		Jobs:         []string{"greet"},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
-		Transcript:   &transcript,
+		Jobs:       []string{"greet"},
+		Silent:     true,
+		Transcript: &transcript,
 	})
 	assert.NoError(t, p.Run(t.Context()))
 	assert.Contains(t, transcript.String(), "greet")
@@ -287,9 +285,8 @@ func TestPipeline_Run(t *testing.T) {
 	}}
 
 	err := runner.NewPipeline(pipeline, runner.PipelineOptions{
-		Jobs:         []string{"fail"},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
+		Jobs:   []string{"fail"},
+		Silent: true,
 	}).Run(t.Context())
 
 	var execErr runner.ExecError

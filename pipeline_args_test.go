@@ -21,13 +21,13 @@ func TestSplitJobArgs(t *testing.T) {
 	assert.Equal(t, []string{"build", "test"}, names)
 	assert.Nil(t, args)
 
-	names, args = splitJobArgs(1, 3, []string{"compose:custom", "ps", "-a"})
-	assert.Equal(t, []string{"compose:custom"}, names)
+	names, args = splitJobArgs(1, 3, []string{"custom", "ps", "-a"})
+	assert.Equal(t, []string{"custom"}, names)
 	assert.Equal(t, []string{"ps", "-a"}, args)
 
-	// "run compose:custom -- ps": the command name came off the front.
-	names, args = splitJobArgs(2, 3, []string{"compose:custom", "ps"})
-	assert.Equal(t, []string{"compose:custom"}, names)
+	// "run custom -- ps": the command name came off the front.
+	names, args = splitJobArgs(2, 3, []string{"custom", "ps"})
+	assert.Equal(t, []string{"custom"}, names)
 	assert.Equal(t, []string{"ps"}, args)
 
 	names, args = splitJobArgs(0, 1, []string{"; id"})
@@ -39,13 +39,13 @@ func TestSplitJobArgs(t *testing.T) {
 func TestCheckJobArgs(t *testing.T) {
 	t.Parallel()
 
-	custom := &model.ResolvedTask{Name: "compose:custom", Job: &model.Job{Args: true}}
+	custom := &model.ResolvedTask{Name: "custom", Job: &model.Job{Args: true}}
 	up := &model.ResolvedTask{Name: "compose:up", Job: &model.Job{}}
 
 	assert.NoError(t, checkJobArgs(nil, []string{"compose:up"}, []*model.ResolvedTask{up}))
-	assert.NoError(t, checkJobArgs([]string{"ps"}, []string{"compose:custom"}, []*model.ResolvedTask{custom}))
+	assert.NoError(t, checkJobArgs([]string{"ps"}, []string{"custom"}, []*model.ResolvedTask{custom}))
 	assert.ErrorContains(t, checkJobArgs([]string{"ps"}, []string{"compose:up"}, []*model.ResolvedTask{up}), "takes no arguments")
-	assert.ErrorContains(t, checkJobArgs([]string{"ps"}, []string{"compose:custom", "compose:up"}, []*model.ResolvedTask{custom, up}), "exactly one job")
+	assert.ErrorContains(t, checkJobArgs([]string{"ps"}, []string{"custom", "compose:up"}, []*model.ResolvedTask{custom, up}), "exactly one job")
 }
 
 // runArgv runs the pipeline command from dir, parsing argv the way the
@@ -68,30 +68,20 @@ func runArgv(t *testing.T, dir string, argv ...string) error {
 	return cmd.Run(t.Context(), fs.Args())
 }
 
-// TestJobArgsFromWorkspaceSkill checks `atkins compose:custom -- ...`
-// appends the arguments to the exec: step of a workspace skill as
-// literal argv, in the folder holding compose.yml.
-func TestJobArgsFromWorkspaceSkill(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-
-	ws := t.TempDir()
-	pulse := filepath.Join(ws, "pulse")
-	assert.NoError(t, os.MkdirAll(filepath.Join(ws, ".atkins", "skills"), 0o755))
-	assert.NoError(t, os.MkdirAll(pulse, 0o755))
-	assert.NoError(t, os.WriteFile(filepath.Join(pulse, "compose.yml"), []byte("services:\n  pulse:\n    build: .\n"), 0o644))
+// TestJobArgsFromPipeline checks `atkins custom -- ...` appends the
+// arguments to the exec: step as literal argv, in the pipeline's folder.
+func TestJobArgsFromPipeline(t *testing.T) {
+	pulse := t.TempDir()
 	assert.NoError(t, os.WriteFile(filepath.Join(pulse, "argv.sh"), []byte("#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > argv.out\n"), 0o755))
 
-	skill := `name: compose
-when:
-  files: [compose.yml]
-  here: true
+	pipeline := `name: pulse
 jobs:
   custom:
     args: true
     steps:
       - exec: [./argv.sh, compose]
 `
-	assert.NoError(t, os.WriteFile(filepath.Join(ws, ".atkins", "skills", "compose.yml"), []byte(skill), 0o644))
+	assert.NoError(t, os.WriteFile(filepath.Join(pulse, "atkins.yml"), []byte(pipeline), 0o644))
 
 	read := func() []string {
 		data, err := os.ReadFile(filepath.Join(pulse, "argv.out"))
@@ -99,9 +89,9 @@ jobs:
 		return strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
 	}
 
-	assert.NoError(t, runArgv(t, pulse, "--final", "compose:custom", "--", "ps", "-a"))
+	assert.NoError(t, runArgv(t, pulse, "--final", "custom", "--", "ps", "-a"))
 	assert.Equal(t, []string{"compose", "ps", "-a"}, read())
 
-	assert.NoError(t, runArgv(t, pulse, "--final", "compose:custom", "--", "; id"))
+	assert.NoError(t, runArgv(t, pulse, "--final", "custom", "--", "; id"))
 	assert.Equal(t, []string{"compose", "; id"}, read())
 }

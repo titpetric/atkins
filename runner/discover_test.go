@@ -77,58 +77,6 @@ func TestDiscoverConfig_FallbackToAtkins(t *testing.T) {
 	assert.Equal(t, configPath, foundPath)
 }
 
-func TestDiscoverConfig_AtkinsFolderOnly(t *testing.T) {
-	// Create temp directory with only .atkins/ folder (no configuration file)
-	tmpDir := t.TempDir()
-
-	atkinsDir := filepath.Join(tmpDir, ".atkins", "skills")
-	err := os.MkdirAll(atkinsDir, 0o755)
-	assert.NoError(t, err)
-
-	// Expect an empty configuration path but a valid configuration dir
-	foundPath, foundDir, err := runner.DiscoverConfig(tmpDir)
-	assert.NoError(t, err)
-	assert.Equal(t, "", foundPath)
-	assert.Equal(t, tmpDir, foundDir)
-}
-
-func TestDiscoverConfig_AtkinsFolderFromSubdir(t *testing.T) {
-	// Create temp directory with .atkins/ in parent
-	tmpDir := t.TempDir()
-	subDir := filepath.Join(tmpDir, "sub", "folder")
-	err := os.MkdirAll(subDir, 0o755)
-	assert.NoError(t, err)
-
-	atkinsDir := filepath.Join(tmpDir, ".atkins")
-	err = os.MkdirAll(atkinsDir, 0o755)
-	assert.NoError(t, err)
-
-	// Should find .atkins/ from subdir
-	foundPath, foundDir, err := runner.DiscoverConfig(subDir)
-	assert.NoError(t, err)
-	assert.Equal(t, "", foundPath)
-	assert.Equal(t, tmpDir, foundDir)
-}
-
-func TestDiscoverConfig_ConfigFilePreferredOverAtkinsFolder(t *testing.T) {
-	// Create temp directory with both configuration file and .atkins/ folder
-	tmpDir := t.TempDir()
-
-	configPath := filepath.Join(tmpDir, ".atkins.yml")
-	err := os.WriteFile(configPath, []byte("name: test"), 0o644)
-	assert.NoError(t, err)
-
-	atkinsDir := filepath.Join(tmpDir, ".atkins")
-	err = os.MkdirAll(atkinsDir, 0o755)
-	assert.NoError(t, err)
-
-	// DiscoverConfig returns .atkins.yml when the folder sits beside it
-	foundPath, foundDir, err := runner.DiscoverConfig(tmpDir)
-	assert.NoError(t, err)
-	assert.Equal(t, configPath, foundPath)
-	assert.Equal(t, tmpDir, foundDir)
-}
-
 func TestDiscoverConfig_NotFound(t *testing.T) {
 	// Create temp directory with no configuration
 	tmpDir := t.TempDir()

@@ -20,6 +20,29 @@ func writeWhenFile(t *testing.T, root, name, contents string) string {
 	return path
 }
 
+// TestMatchWhenPattern checks an exact pattern, a glob and a pattern
+// that matches nothing.
+func TestMatchWhenPattern(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	file := writeWhenFile(t, root, "schema/001_init.up.sql", "create table t (id int);\n")
+
+	match, ok := runner.MatchWhenPattern(root, "schema/001_init.up.sql")
+	assert.True(t, ok)
+	assert.Equal(t, file, match)
+
+	match, ok = runner.MatchWhenPattern(root, "schema/*.up.sql")
+	assert.True(t, ok)
+	assert.Equal(t, file, match)
+
+	_, ok = runner.MatchWhenPattern(root, "schema/*.down.sql")
+	assert.False(t, ok)
+
+	_, ok = runner.MatchWhenPattern(root, "[")
+	assert.False(t, ok)
+}
+
 // TestMatchWhen_Here checks here: true keeps the search to the starting
 // folder, while the default search finds the file in a parent.
 func TestMatchWhen_Here(t *testing.T) {
@@ -94,7 +117,7 @@ func TestApplyJobWhen(t *testing.T) {
 	build := &model.Job{When: &model.PipelineWhen{Files: []string{"compose.yml"}, Here: true, Contains: "build:"}}
 	up := &model.Job{When: &model.PipelineWhen{Files: []string{"compose.yml"}, Here: true}}
 	down := &model.Job{}
-	pipeline := &model.Pipeline{ID: "compose", Jobs: map[string]*model.Job{"build": build, "up": up, "down": down}}
+	pipeline := &model.Pipeline{Name: "compose", Jobs: map[string]*model.Job{"build": build, "up": up, "down": down}}
 
 	runner.ApplyJobWhen([]*model.Pipeline{pipeline}, root)
 

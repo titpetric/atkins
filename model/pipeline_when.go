@@ -1,10 +1,9 @@
 package model
 
 // PipelineWhen is a list of files that need to exist somewhere to
-// enable the pipeline, e.g. compose.yml for compose pipeline.
+// enable a job, e.g. compose.yml for a compose job.
 //
-// A job carries the same block to gate one job of a pipeline: where
-// its when: block does not match, the job stays out of the listing and
+// Where the block does not match, the job stays out of the listing and
 // running it fails with an error.
 type PipelineWhen struct {
 	// Files lists the patterns, any of which activates the block. Each

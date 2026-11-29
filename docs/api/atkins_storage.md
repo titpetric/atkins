@@ -427,8 +427,8 @@ type SampleRequest struct {
 <summary><code>type StatsRequest</code></summary>
 
 ```go
-// StatsRequest narrows the statistics. A zero value reports every
-// command the database holds, the slowest first.
+// StatsRequest narrows the statistics. A zero value reports the twenty
+// slowest command keys the database holds.
 type StatsRequest struct {
 	// Since and Until bound when a command started. A zero time is no
 	// bound at that end.
@@ -441,7 +441,8 @@ type StatsRequest struct {
 	// Dir keeps the commands that ran in a directory or below it.
 	Dir string
 
-	// Limit caps the rows. Zero means twenty, which is a screen.
+	// Limit caps the rows. Zero means twenty, which is a screen, and
+	// NoLimit every row there is.
 	Limit int
 }
 ```
@@ -557,6 +558,16 @@ const EnvDB = "ATKINS_DB"
 // Memory is the DSN of a private in-memory database, for tests and for
 // a run that must record nowhere.
 const Memory = ":memory:"
+```
+
+</details>
+
+<details>
+<summary><code>const NoLimit</code></summary>
+
+```go
+// NoLimit asks for every row, where a zero Limit asks for a screenful.
+const NoLimit = -1
 ```
 
 </details>

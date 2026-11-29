@@ -33,8 +33,7 @@ type Job struct {
 	// after a bare -- goes to the job's exec: steps as literal argv.
 	Args bool `yaml:"args,omitempty"`
 
-	// When gates the job on files in the folder atkins runs from, with
-	// the same rules as a skill's when: block.
+	// When gates the job on files in the folder atkins runs from.
 	When *PipelineWhen `yaml:"when,omitempty"`
 
 	Name   string `yaml:"-"`

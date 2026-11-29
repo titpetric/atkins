@@ -9,44 +9,33 @@ import (
 	"github.com/titpetric/atkins/treeview"
 )
 
-// resolveContext is a skill pipeline running among the pipelines of a
-// project, each declaring a build job.
-func resolveContext() (ctx *ExecutionContext, main, skill *model.Pipeline) {
-	main = &model.Pipeline{Name: "main", Jobs: map[string]*model.Job{"build": {Name: "build"}}}
-	skill = &model.Pipeline{ID: "go", Name: "go", Jobs: map[string]*model.Job{"build": {Name: "build"}}}
-	return &ExecutionContext{Pipeline: skill, AllPipelines: []*model.Pipeline{main, skill}}, main, skill
+// resolveContext is a context for a pipeline declaring a build job.
+func resolveContext() (ctx *ExecutionContext, pipeline *model.Pipeline) {
+	pipeline = &model.Pipeline{Name: "main", Jobs: map[string]*model.Job{"build": {Name: "build"}}}
+	return &ExecutionContext{Pipeline: pipeline}, pipeline
 }
 
 func TestExecutionContext_Resolver(t *testing.T) {
 	t.Parallel()
 
-	ctx, _, skill := resolveContext()
-	resolved, err := ctx.Resolver().Resolve("go:build")
+	ctx, pipeline := resolveContext()
+	resolved, err := ctx.Resolver().Resolve("build")
 	assert.NoError(t, err)
-	assert.Equal(t, skill, resolved.Pipeline)
-}
-
-func TestExecutionContext_SkillResolver(t *testing.T) {
-	t.Parallel()
-
-	ctx, _, skill := resolveContext()
-	resolved, err := ctx.SkillResolver().Resolve("build")
-	assert.NoError(t, err)
-	assert.Equal(t, skill, resolved.Pipeline)
+	assert.Equal(t, pipeline, resolved.Pipeline)
 }
 
 func TestExecutionContext_Resolve(t *testing.T) {
 	t.Parallel()
 
-	ctx, main, skill := resolveContext()
+	ctx, pipeline := resolveContext()
 
 	resolved, err := ctx.Resolve("build")
 	assert.NoError(t, err)
-	assert.Equal(t, skill, resolved.Pipeline, "a bare name resolves in the skill first")
+	assert.Equal(t, pipeline, resolved.Pipeline)
 
 	resolved, err = ctx.Resolve(":build")
 	assert.NoError(t, err)
-	assert.Equal(t, main, resolved.Pipeline, "a leading colon resolves globally")
+	assert.Equal(t, pipeline, resolved.Pipeline, "a leading colon resolves exactly")
 }
 
 func TestExecutionContext_Copy(t *testing.T) {

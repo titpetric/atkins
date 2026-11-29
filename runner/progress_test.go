@@ -28,10 +28,9 @@ func progressRun(t *testing.T, jobs map[string]*model.Job, run string) (map[stri
 
 	pipeline := &model.Pipeline{Name: "progress", Dir: t.TempDir(), Jobs: jobs}
 	err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-		Jobs:         []string{run},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
-		Progress:     observer,
+		Jobs:     []string{run},
+		Silent:   true,
+		Progress: observer,
 	})
 	return got, err
 }

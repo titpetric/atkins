@@ -28,8 +28,7 @@ type PipelineOptions struct {
 	Silent       bool
 	JSON         bool
 	YAML         bool
-	AllPipelines []*model.Pipeline // All loaded pipelines for cross-pipeline task references
-	Progress     ProgressObserver  // Optional observer for job progress events
+	Progress     ProgressObserver // Optional observer for job progress events
 
 	// Transcript receives the finished tree, the same rendering the
 	// terminal ends with. A caller uses it to record the run
@@ -94,19 +93,18 @@ func (p *Pipeline) runPipeline(ctx context.Context, logger *eventlog.Logger) err
 	}
 
 	pipelineCtx := &ExecutionContext{
-		Variables:    NewContextVariables(nil),
-		Env:          make(map[string]string),
-		Results:      make(map[string]any),
-		Pipeline:     pipeline,
-		AllPipelines: p.opts.AllPipelines,
-		Depth:        0,
-		Builder:      tree,
-		Display:      display,
-		Context:      ctx,
-		JobNodes:     make(map[string]*treeview.TreeNode),
-		EventLogger:  logger,
-		jobTracker:   newJobTracker(),
-		Progress:     p.opts.Progress,
+		Variables:   NewContextVariables(nil),
+		Env:         make(map[string]string),
+		Results:     make(map[string]any),
+		Pipeline:    pipeline,
+		Depth:       0,
+		Builder:     tree,
+		Display:     display,
+		Context:     ctx,
+		JobNodes:    make(map[string]*treeview.TreeNode),
+		EventLogger: logger,
+		jobTracker:  newJobTracker(),
+		Progress:    p.opts.Progress,
 	}
 
 	// Copy environment variables from OS
@@ -350,11 +348,7 @@ func (p *Pipeline) runPipeline(ctx context.Context, logger *eventlog.Logger) err
 	return runErr
 }
 
-// buildDepAncestors walks the depends_on graph for each requested job
-// and returns a map from each dependency job name to its ancestor chain.
-// For example, if "default" depends_on ["fmt"] and "fmt" depends_on ["lint"],
-// the result is: {"fmt": ["default"], "lint": ["default", "fmt"]}.
-// Root jobs (the ones directly requested) have no ancestors (empty slice).
+// buildDepAncestors returns each dependency job's ancestor chain, roots excluded.
 func buildDepAncestors(allJobs map[string]*model.Job, requestedJobs []string) map[string][]string {
 	ancestors := make(map[string][]string)
 

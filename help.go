@@ -3,14 +3,12 @@ package main
 import (
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/spf13/pflag"
 	"golang.org/x/term"
 
 	"github.com/titpetric/atkins/helpdoc"
-	"github.com/titpetric/atkins/runner"
 )
 
 // HelpRequested reports whether a command line requests the help
@@ -67,16 +65,9 @@ func HelpFlags() *pflag.FlagSet {
 }
 
 // WriteHelp renders `atkins --help` to a writer.
-//
-// WriteHelp scans the skills and loads none: the document lists every
-// installed skill, marking what this directory does not activate, because a
-// reader asking what atkins can do is not always standing in a
-// repository that answers.
 func WriteHelp(w io.Writer) error {
 	pipelineFlags := pflag.NewFlagSet("run", pflag.ContinueOnError)
 	NewOptions().Bind(pipelineFlags)
-
-	skills, dirs := scanSkills()
 
 	return helpdoc.Write(w, &helpdoc.Options{
 		Name:    "atkins",
@@ -84,9 +75,7 @@ func WriteHelp(w io.Writer) error {
 		Commands: []helpdoc.Command{
 			{Name: "run", Title: "Run jobs from a pipeline file", Default: true, Flags: pipelineFlags},
 		},
-		Skills:    skills,
-		SkillDirs: dirs,
-		Color:     isTerminal(w),
+		Color: isTerminal(w),
 	})
 }
 
@@ -95,34 +84,4 @@ func WriteHelp(w io.Writer) error {
 func isTerminal(w io.Writer) bool {
 	file, ok := w.(*os.File)
 	return ok && term.IsTerminal(int(file.Fd()))
-}
-
-// scanSkills returns every skill file installed for this directory, the
-// repository's own first, then the parent folders', then $HOME's, and
-// the directories it read them from.
-func scanSkills() ([]*runner.Skill, []string) {
-	cwd, err := os.Getwd()
-	if err != nil {
-		return nil, nil
-	}
-
-	loader := &runner.SkillsLoader{
-		StartDir:     cwd,
-		WorkspaceDir: cwd,
-	}
-	if _, configDir, err := runner.DiscoverConfig(cwd); err == nil && configDir != "" {
-		loader.WorkspaceDir = configDir
-		loader.AddWorkspace(configDir)
-		loader.AddParentWorkspaces()
-	}
-	if home, err := os.UserHomeDir(); err == nil {
-		loader.AddSkillsDir(filepath.Join(home, ".atkins", "skills"))
-	}
-
-	skills, err := loader.Scan()
-	if err != nil {
-		return nil, loader.SkillsDirs
-	}
-
-	return skills, loader.SkillsDirs
 }

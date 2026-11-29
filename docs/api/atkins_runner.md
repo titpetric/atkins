@@ -9,10 +9,7 @@ import (
 Package `runner` loads atkins pipelines and runs their jobs.
 
 A run starts from a pipeline file: DiscoverConfig finds it by walking up
-from the working directory, LoadPipeline parses it, and a SkillsLoader
-adds the skill pipelines from the .atkins/skills folders that apply. A
-skill applies when its when: block matches a file near the working
-directory, or when it has no when: block.
+from the working directory and LoadPipeline parses it.
 
 RunPipeline runs the requested jobs. Before any job starts, the pipeline
 resolves the jobs and their dependencies into a run order and builds a
@@ -26,16 +23,8 @@ variables and expressions, and `$(command)` substitutes the output of a
 shell command. ContextVariables holds the variables of a run and can
 resolve a pending one on its first read.
 
-A project cloned inside a workspace checkout sees the workspace's skills
-through SkillsLoader.AddParentWorkspaces. Inside home that walk stops
-below home: $HOME/.atkins/skills loads on its own as the global skills,
-and the folders above home are not the user's to configure. Outside home
-the walk goes on to the filesystem root, the same as DiscoverConfig.
-
-A task reference resolves through a TaskResolver: a skill's own jobs
-first, then every loaded pipeline, with a leading colon skipping the
-skill. The Vendorer copies the skills a repository uses into the
-repository's own .atkins/skills.
+A task reference resolves through a TaskResolver: by exact name, alias
+or unique suffix, with a leading colon making the match exact.
 
 ## Types
 
@@ -72,18 +61,6 @@ type Env map[string]string
 </details>
 
 <details>
-<summary><code>type Environment</code></summary>
-
-```go
-// Environment represents the discovered project environment.
-type Environment struct {
-	Root string // Project root directory
-}
-```
-
-</details>
-
-<details>
 <summary><code>type ExecError</code></summary>
 
 ```go
@@ -106,8 +83,8 @@ type ExecError struct {
 // context. Copy clones the variables and the environment, and a step's vars
 // stay in the step. It shares the job tracker and the substitution memo, and
 // every copy agrees on which jobs finished and on what a `$(...)`
-// produced. A task name resolves in the skill's own pipeline first, then in
-// every loaded pipeline; a leading colon skips the skill.
+// produced. A task name resolves in the pipeline; a leading colon makes
+// the match exact.
 type ExecutionContext struct {
 	Context context.Context
 
@@ -118,10 +95,9 @@ type ExecutionContext struct {
 
 	Variables model.VariableStorage
 
-	Pipeline     *model.Pipeline
-	AllPipelines []*model.Pipeline // All loaded pipelines for cross-pipeline task references
-	Job          *model.Job
-	Step         *model.Step
+	Pipeline *model.Pipeline
+	Job      *model.Job
+	Step     *model.Step
 
 	Depth       int // Nesting depth for indentation
 	StepsCount  int // Total number of steps executed
@@ -263,9 +239,8 @@ type LintError struct {
 ```go
 // Linter validates a pipeline for correctness.
 type Linter struct {
-	pipeline     *model.Pipeline
-	allPipelines []*model.Pipeline // All pipelines for cross-pipeline validation
-	errors       []LintError
+	pipeline *model.Pipeline
+	errors   []LintError
 }
 ```
 
@@ -304,8 +279,7 @@ type OutputError struct {
 type OutputItem struct {
 	ID string `json:"id" yaml:"id"`
 
-	// Name is the job name inside its pipeline, without the skill
-	// prefix, or the alias itself.
+	// Name is the job name inside its pipeline.
 	Name string `json:"name" yaml:"name"`
 
 	Desc string `json:"desc,omitempty" yaml:"desc,omitempty"`
@@ -337,16 +311,8 @@ type OutputItem struct {
 	Env []string `json:"env,omitempty" yaml:"env,omitempty"`
 
 	// Hidden reports a job with show: false, a job the file keeps out of
-	// menus. The listing carries it. A caller knows the job exists and
-	// what it does, and decides for itself whether to show it.
+	// menus. The listing carries it, and a caller decides whether to show it.
 	Hidden bool `json:"hidden,omitempty" yaml:"hidden,omitempty"`
-
-	// Active is false for a job of an inactive skill, which only a
-	// listing with --all includes. A job whose own when: block does not
-	// match never lists.
-	Active bool `json:"active" yaml:"active"`
-
-	When *OutputWhen `json:"when,omitempty" yaml:"when,omitempty"`
 }
 ```
 
@@ -374,12 +340,8 @@ type OutputLintError struct {
 ```go
 // OutputOptions adjusts the list output.
 type OutputOptions struct {
-	// All includes the skills whose when: block does not match, with
-	// active: false.
-	All bool
-
-	// Dir is the folder the main pipeline runs in when it sets no
-	// dir: of its own. Empty means the folder of its file.
+	// Dir is the folder the pipeline runs in when it sets no dir: of its
+	// own. Empty means the folder of its file.
 	Dir string
 }
 ```
@@ -390,28 +352,17 @@ type OutputOptions struct {
 <summary><code>type OutputSection</code></summary>
 
 ```go
-// OutputSection represents a pipeline section in the list output.
+// OutputSection represents the pipeline in the list output.
 type OutputSection struct {
-	// ID is the skill namespace, empty for the main pipeline and the
-	// aliases.
-	ID string `json:"id" yaml:"id"`
-
-	// Kind is one of pipeline, skill or aliases.
+	// Kind names the section, pipeline.
 	Kind string `json:"kind" yaml:"kind"`
 
-	// Path is the file the section loads from, empty for the aliases
-	// and for a pipeline read from stdin.
+	// Path is the file the section loads from, empty for a pipeline
+	// read from stdin.
 	Path string `json:"path,omitempty" yaml:"path,omitempty"`
 
-	// Dir is the folder the section's jobs run in, empty for the
-	// aliases and for an inactive skill.
+	// Dir is the folder the section's jobs run in.
 	Dir string `json:"dir,omitempty" yaml:"dir,omitempty"`
-
-	// Active is false for a skill whose when: block does not match.
-	// Only a listing with --all includes one.
-	Active bool `json:"active" yaml:"active"`
-
-	When *OutputWhen `json:"when,omitempty" yaml:"when,omitempty"`
 
 	Desc string `json:"desc" yaml:"desc"`
 
@@ -424,22 +375,6 @@ type OutputSection struct {
 	Env     []string `json:"env,omitempty" yaml:"env,omitempty"`
 
 	Cmds []OutputItem `json:"cmds" yaml:"cmds"`
-}
-```
-
-</details>
-
-<details>
-<summary><code>type OutputWhen</code></summary>
-
-```go
-// OutputWhen reports a when: block in the list output and the file that
-// satisfied it.
-type OutputWhen struct {
-	Files    []string `json:"files" yaml:"files"`
-	Here     bool     `json:"here,omitempty" yaml:"here,omitempty"`
-	Contains string   `json:"contains,omitempty" yaml:"contains,omitempty"`
-	Matched  string   `json:"matched,omitempty" yaml:"matched,omitempty"`
 }
 ```
 
@@ -472,8 +407,7 @@ type PipelineOptions struct {
 	Silent       bool
 	JSON         bool
 	YAML         bool
-	AllPipelines []*model.Pipeline // All loaded pipelines for cross-pipeline task references
-	Progress     ProgressObserver  // Optional observer for job progress events
+	Progress     ProgressObserver // Optional observer for job progress events
 
 	// Transcript receives the finished tree, the same rendering the
 	// terminal ends with. A caller uses it to record the run
@@ -555,93 +489,13 @@ type Resolver struct {
 </details>
 
 <details>
-<summary><code>type Skill</code></summary>
-
-```go
-// Skill is one skill file found on disk.
-// A skill is a pipeline file whose name is the job namespace: go.yml
-// contributes go:build, go:test and the rest. Beside it a skill may
-// carry a markdown companion of the same base name, go.md, which holds a
-// usage guide and no job list; `atkins --help` prints it under
-// the skill.
-type Skill struct {
-	// Pipeline is the parsed skill. Its ID is the file name without the
-	// extension, and prefixes every job the skill declares.
-	Pipeline *model.Pipeline
-
-	// Path is the absolute path of the skill file.
-	Path string
-
-	// DocPath is the markdown companion beside the skill file, empty
-	// when the skill carries none.
-	DocPath string
-
-	// Doc is the contents of DocPath, with surrounding blank lines
-	// trimmed.
-	Doc string
-
-	// Dir is the directory the skill runs in: the folder that satisfied
-	// its when: block, or the workspace root when it has none. The loader
-	// resolves it only for an active skill.
-	Dir string
-
-	// Active reports whether the skill's when: block matches from
-	// the directory the scan started in. Only an active skill
-	// contributes its jobs to a run.
-	Active bool
-
-	// Matched is the file that satisfied the when: block, empty for a
-	// skill without one or one that is not active.
-	Matched string
-}
-```
-
-</details>
-
-<details>
-<summary><code>type SkillsLoader</code></summary>
-
-```go
-// SkillsLoader loads the skill pipelines of .atkins/skills/ directories,
-// in priority order: for each ID the first directory that holds an active
-// skill supplies it, and the project directory comes first, the global one
-// last. A skill runs in the folder of the file its when: block matched, or
-// without one, in the folder holding its .atkins/. A skill whose when: block
-// does not match is inactive and leaves the ID to the next directory.
-//
-// Load returns the active skills, the ones a run uses. Scan returns every
-// skill for `atkins --help`, and LoadAll adds the inactive skills of an ID
-// no active skill carries, for `atkins -l --json --all`.
-type SkillsLoader struct {
-	// SkillsDirs are the directories to search for skill files, in priority order.
-	// The first directory holding an ID supplies that skill.
-	SkillsDirs []string
-
-	// StartDir is the directory from which to start searching for when: files.
-	// This is typically the user's working directory.
-	StartDir string
-
-	// WorkspaceDir is the folder containing .atkins/ (used for skills without when:).
-	WorkspaceDir string
-
-	// Owners maps a skills directory to the folder holding its .atkins/,
-	// where a skill without when: from that directory runs. A directory
-	// missing from the map runs its skills in WorkspaceDir.
-	Owners map[string]string
-}
-```
-
-</details>
-
-<details>
 <summary><code>type TaskResolver</code></summary>
 
 ```go
-// TaskResolver resolves a task reference to a pipeline and a job.
-// A name resolves by exact name first, a qualified one such as go:build
-// included, then by a job alias, then by a unique suffix match. A leading
-// colon makes the reference strict: exact names only, and in a skill, the
-// global pipelines only. A suffix that matches more than one job is a
+// TaskResolver resolves a task reference to a job of one pipeline.
+// A name resolves by exact name first, then by a job alias, then by a
+// unique suffix match. A leading colon makes the reference strict: exact
+// names only. A suffix that matches more than one job is a
 // FuzzyMatchError.
 type TaskResolver struct {
 	pipelines []*model.Pipeline
@@ -667,117 +521,11 @@ type VarPromise struct {
 </details>
 
 <details>
-<summary><code>type VendorResult</code></summary>
-
-```go
-// VendorResult reports what a vendoring run found, matched and wrote.
-type VendorResult struct {
-	// SourceDir is the skills directory Plan reads.
-	SourceDir string
-
-	// TargetDir is the repository directory Install writes to.
-	TargetDir string
-
-	// Found are all skills available in SourceDir.
-	Found []*VendorSkill
-
-	// Used are the skills this repository has a use for.
-	Used []*VendorSkill
-
-	// Installed are the IDs written to TargetDir. It stays empty on a
-	// dry run; Pending says what a write would have done.
-	Installed []string
-}
-```
-
-</details>
-
-<details>
-<summary><code>type VendorSkill</code></summary>
-
-```go
-// VendorSkill is a candidate skill file, with the reason Plan picks it
-// for vendoring once it matches against a repository.
-type VendorSkill struct {
-	// ID is the skill namespace, taken from the file name.
-	ID string
-
-	// Path is the absolute path of the source skill file.
-	Path string
-
-	// DocPath is the markdown companion beside Path, empty when the
-	// skill carries none. Install copies it alongside the skill file.
-	DocPath string
-
-	// Pipeline is the parsed skill.
-	Pipeline *model.Pipeline
-
-	// Reason records why the repository uses the skill, e.g. the path that
-	// satisfied its when: block, or the pipeline that references it.
-	Reason string
-
-	// Status is what installing this skill would do, set for used skills.
-	Status VendorStatus
-
-	// Added and Removed are the line counts installing this skill would
-	// add to and remove from the vendored copy.
-	Added   int
-	Removed int
-
-	// Diff is the unified diff from the vendored copy to the source,
-	// empty when there is nothing to change.
-	Diff string
-}
-```
-
-</details>
-
-<details>
-<summary><code>type VendorStatus</code></summary>
-
-```go
-// VendorStatus is what installing a skill would do to the repository.
-type VendorStatus string
-```
-
-</details>
-
-<details>
-<summary><code>type Vendorer</code></summary>
-
-```go
-// Vendorer copies the skills a repository uses out of a shared skills
-// directory and into the repository. A clone or a CI agent gets the same
-// jobs without a personal $HOME/.atkins/skills.
-//
-// A repository uses a skill whose when: block matches a path in it, a skill
-// without a when: block, and a skill whose jobs its pipelines or its other
-// skills reference. Plan reports that selection; Run also installs it, over
-// a vendored copy that differs, which git tracks like any other file.
-type Vendorer struct {
-	// SourceDir is the skills directory to vendor from, typically
-	// $HOME/.atkins/skills.
-	SourceDir string
-
-	// Root is the repository root, the folder holding .git.
-	Root string
-
-	// TargetDir is where Install writes skills, Root/.atkins/skills.
-	TargetDir string
-
-	// SkipDirs are directory names not descended into.
-	SkipDirs []string
-}
-```
-
-</details>
-
-<details>
 <summary><code>type WhenMatch</code></summary>
 
 ```go
-// WhenMatch is the outcome of evaluating a when: block.
-// An absolute pattern resolves on its own. A relative pattern resolves in
+// WhenMatch reports where one when: block matched.
+// An absolute pattern resolves by itself. A relative pattern resolves in
 // the starting folder and then in every parent folder, nearest first, unless
 // the block sets here: true, which keeps the search to the starting folder.
 // In each folder the search tries every pattern before it moves to the
@@ -785,7 +533,7 @@ type Vendorer struct {
 // regular expression counts. An invalid contains: expression never matches;
 // the linter reports it.
 type WhenMatch struct {
-	// Dir is the folder holding the matched file, where a skill runs.
+	// Dir is the folder holding the matched file.
 	Dir string
 
 	// File is the path the matching pattern resolved to.
@@ -798,15 +546,11 @@ type WhenMatch struct {
 ## Consts
 
 <details>
-<summary><code>const KindPipeline, KindSkill, KindAliases</code></summary>
+<summary><code>const KindPipeline</code></summary>
 
 ```go
-// Section kinds in the list output.
-const (
-	KindPipeline = "pipeline"
-	KindSkill    = "skill"
-	KindAliases  = "aliases"
-)
+// KindPipeline names the list output's section.
+const KindPipeline = "pipeline"
 ```
 
 </details>
@@ -821,26 +565,6 @@ const (
 	JobProgressPassed  JobProgressStatus = "passed"
 	JobProgressFailed  JobProgressStatus = "failed"
 	JobProgressSkipped JobProgressStatus = "skipped"
-)
-```
-
-</details>
-
-<details>
-<summary><code>const VendorNew, VendorCurrent, VendorChanged</code></summary>
-
-```go
-// The states Plan sets on a used skill.
-const (
-	// VendorNew means the repository doesn't carry the skill yet.
-	VendorNew VendorStatus = "new"
-
-	// VendorCurrent means an identical copy is already vendored.
-	VendorCurrent VendorStatus = "up to date"
-
-	// VendorChanged means the vendored copy differs from the source and
-	// would be overwritten.
-	VendorChanged VendorStatus = "changed"
 )
 ```
 
@@ -870,17 +594,13 @@ var ErrJobSkipped = errors.New("job skipped")
 
 ## Function symbols
 
-- `func ActivePipelines (pipelines []*model.Pipeline) []*model.Pipeline`
 - `func ApplyJobWhen (pipelines []*model.Pipeline, startDir string)`
 - `func DefaultOptions () *Options`
 - `func DiscoverConfig (startDir string) (string, error)`
 - `func DiscoverConfigFromCwd () (string, error)`
-- `func DiscoverEnvironment (startDir string) (*Environment, error)`
-- `func DiscoverEnvironmentFromCwd () (*Environment, error)`
 - `func EvaluateIf (ctx *ExecutionContext) (bool, error)`
 - `func EvaluateJobIf (ctx *ExecutionContext) (bool, error)`
 - `func ExpandFor (ctx *ExecutionContext, executeCommand func(string) (string, error)) ([]IterationContext, error)`
-- `func FindRepositoryRoot (startDir string) (string, error)`
 - `func GetDependencies (dependsOn any) []string`
 - `func InterpolateCommand (cmd string, ctx *ExecutionContext) (string, error)`
 - `func InterpolateMap (ctx *ExecutionContext, m map[string]any) error`
@@ -893,8 +613,7 @@ var ErrJobSkipped = errors.New("job skipped")
 - `func LoadPipelineFromReader (r io.Reader) ([]*model.Pipeline, error)`
 - `func MatchWhen (when *model.PipelineWhen, startDir string) (WhenMatch, bool)`
 - `func MatchWhenPattern (dir,pattern string) (string, bool)`
-- `func MergeSkillVariables (ctx *ExecutionContext, decl *model.Decl) error`
-- `func MergeSkills (pipelines,more []*model.Pipeline) []*model.Pipeline`
+- `func MergePipelineVariables (ctx *ExecutionContext, decl *model.Decl) error`
 - `func MergeVariables (ctx *ExecutionContext, decl *model.Decl) error`
 - `func NewContextVariables (values map[string]any) *ContextVariables`
 - `func NewContextVariablesWithResolver (pending map[string]any, resolver func(string) (string, error)) *ContextVariables`
@@ -904,14 +623,9 @@ var ErrJobSkipped = errors.New("job skipped")
 - `func NewExecutorWithOptions (opts *Options) *Executor`
 - `func NewLineCapturingWriter () *LineCapturingWriter`
 - `func NewLinter (pipeline *model.Pipeline) *Linter`
-- `func NewLinterWithPipelines (pipeline *model.Pipeline, allPipelines []*model.Pipeline) *Linter`
 - `func NewOutputError (pipeline *model.Pipeline, lintErrors []LintError) OutputError`
 - `func NewPipeline (data *model.Pipeline, opts PipelineOptions) *Pipeline`
-- `func NewSkillResolver (pipeline *model.Pipeline) *TaskResolver`
-- `func NewSkillsLoader (workspaceDir,startDir string) *SkillsLoader`
 - `func NewTaskResolver (pipelines []*model.Pipeline) *TaskResolver`
-- `func NewVendorer (sourceDir,root string) *Vendorer`
-- `func ParentWorkspaces (dir,home string) []string`
 - `func PrintJSON (v any) error`
 - `func PrintYAML (v any) error`
 - `func ProcessDecl (ctx *ExecutionContext, decl *model.Decl) (map[string]any, error)`
@@ -938,7 +652,6 @@ var ErrJobSkipped = errors.New("job skipped")
 - `func (*ExecutionContext) Render ()`
 - `func (*ExecutionContext) Resolve (taskName string) (*model.ResolvedTask, error)`
 - `func (*ExecutionContext) Resolver () *TaskResolver`
-- `func (*ExecutionContext) SkillResolver () *TaskResolver`
 - `func (*Executor) ExecuteJob (parentCtx context.Context, execCtx *ExecutionContext) error`
 - `func (*FuzzyMatchError) Error () string`
 - `func (*LineCapturingWriter) GetLines () []string`
@@ -946,39 +659,17 @@ var ErrJobSkipped = errors.New("job skipped")
 - `func (*LineCapturingWriter) Write (p []byte) (int, error)`
 - `func (*Linter) Lint () []LintError`
 - `func (*Pipeline) Run (ctx context.Context) error`
-- `func (*Skill) ID () string`
-- `func (*SkillsLoader) AddParentWorkspaces ()`
-- `func (*SkillsLoader) AddSkillsDir (dir string)`
-- `func (*SkillsLoader) AddWorkspace (dir string)`
-- `func (*SkillsLoader) FindFile (patterns []string, startDir string) (string, bool)`
-- `func (*SkillsLoader) FindFolder (name,startDir string) (string, bool)`
-- `func (*SkillsLoader) Load () ([]*model.Pipeline, error)`
-- `func (*SkillsLoader) LoadAll () ([]*model.Pipeline, error)`
-- `func (*SkillsLoader) Scan () ([]*Skill, error)`
 - `func (*TaskResolver) Resolve (taskName string) (*model.ResolvedTask, error)`
 - `func (*TaskResolver) ResolveName (name string, strict bool) (*model.ResolvedTask, error)`
-- `func (*TaskResolver) ResolveWithFallback (taskName string, fallback *TaskResolver) (*model.ResolvedTask, error)`
-- `func (*VendorResult) Pending () []string`
-- `func (*Vendorer) Install (result *VendorResult) error`
-- `func (*Vendorer) Plan () (*VendorResult, error)`
-- `func (*Vendorer) Run () (*VendorResult, error)`
 - `func (Env) Environ () []string`
 - `func (Env) Sanitized () Env`
 - `func (ExecError) Error () string`
 - `func (ExecError) Len () int`
 - `func (ProgressObserverFunc) OnJobProgress (ev JobProgressEvent)`
 
-### `ActivePipelines`
-
-`ActivePipelines` returns the pipelines a run sees: the active skills with their active jobs.
-
-```go
-func ActivePipelines(pipelines []*model.Pipeline) []*model.Pipeline
-```
-
 ### `ApplyJobWhen`
 
-`ApplyJobWhen` marks Inactive each job whose when: block does not match from startDir.
+`ApplyJobWhen` marks Inactive each job the when: block excludes from startDir.
 
 ```go
 func ApplyJobWhen(pipelines []*model.Pipeline, startDir string)
@@ -1008,24 +699,6 @@ func DiscoverConfig(startDir string) (string, error)
 
 ```go
 func DiscoverConfigFromCwd() (string, error)
-```
-
-### `DiscoverEnvironment`
-
-`DiscoverEnvironment` scans for marker files starting from startDir,
-traversing parent directories up to the filesystem root.
-Root holds the highest directory that contains any markers.
-
-```go
-func DiscoverEnvironment(startDir string) (*Environment, error)
-```
-
-### `DiscoverEnvironmentFromCwd`
-
-`DiscoverEnvironmentFromCwd` is a convenience wrapper that starts from the current working directory.
-
-```go
-func DiscoverEnvironmentFromCwd() (*Environment, error)
 ```
 
 ### `EvaluateIf`
@@ -1059,15 +732,6 @@ for the patterns an iterator takes.
 
 ```go
 func ExpandFor(ctx *ExecutionContext, executeCommand func(string) (string, error)) ([]IterationContext, error)
-```
-
-### `FindRepositoryRoot`
-
-`FindRepositoryRoot` returns the folder holding .git, starting at
-startDir and traversing parent directories.
-
-```go
-func FindRepositoryRoot(startDir string) (string, error)
 ```
 
 ### `GetDependencies`
@@ -1112,8 +776,7 @@ func IsEchoCommand(cmd string) bool
 
 ### `ListPipelines`
 
-`ListPipelines` returns pipelines formatted as a string in a flat list format:
-Main Pipeline, then Aliases, then Skills.
+`ListPipelines` returns the pipelines as plain text, each job on a line.
 
 ```go
 func ListPipelines(pipelines []*model.Pipeline) string
@@ -1165,29 +828,17 @@ func MatchWhen(when *model.PipelineWhen, startDir string) (WhenMatch, bool)
 ### `MatchWhenPattern`
 
 `MatchWhenPattern` returns what a `when: files:` pattern resolves to inside dir.
-A glob pattern such as `schema/*.up.sql` matches a folder's contents, `schema/` the folder.
 
 ```go
 func MatchWhenPattern(dir, pattern string) (string, bool)
 ```
 
-### `MergeSkillVariables`
+### `MergePipelineVariables`
 
-`MergeSkillVariables` merges variables from a skill's Decl into the context.
-When depth > 1, variables are already on the stack from a parent pipeline.
-The skill's vars fill in missing keys and keep the existing values.
-At depth <= 1 it behaves identically to MergeVariables.
+`MergePipelineVariables` merges a task's pipeline vars, keeping the values already set.
 
 ```go
-func MergeSkillVariables(ctx *ExecutionContext, decl *model.Decl) error
-```
-
-### `MergeSkills`
-
-`MergeSkills` returns pipelines with the new IDs of more appended, an active one replacing an inactive one.
-
-```go
-func MergeSkills(pipelines, more []*model.Pipeline) []*model.Pipeline
+func MergePipelineVariables(ctx *ExecutionContext, decl *model.Decl) error
 ```
 
 ### `MergeVariables`
@@ -1259,18 +910,10 @@ func NewLineCapturingWriter() *LineCapturingWriter
 
 ### `NewLinter`
 
-`NewLinter` creates a new linter.
+`NewLinter` returns a linter for a pipeline's dependencies, steps and when: blocks.
 
 ```go
 func NewLinter(pipeline *model.Pipeline) *Linter
-```
-
-### `NewLinterWithPipelines`
-
-`NewLinterWithPipelines` creates a linter with access to all pipelines for cross-pipeline validation.
-
-```go
-func NewLinterWithPipelines(pipeline *model.Pipeline, allPipelines []*model.Pipeline) *Linter
 ```
 
 ### `NewOutputError`
@@ -1289,45 +932,12 @@ func NewOutputError(pipeline *model.Pipeline, lintErrors []LintError) OutputErro
 func NewPipeline(data *model.Pipeline, opts PipelineOptions) *Pipeline
 ```
 
-### `NewSkillResolver`
-
-`NewSkillResolver` returns a task resolver for a skill pipeline.
-
-```go
-func NewSkillResolver(pipeline *model.Pipeline) *TaskResolver
-```
-
-### `NewSkillsLoader`
-
-`NewSkillsLoader` returns a loader for workspaceDir/.atkins/skills, matching when: blocks from startDir.
-
-```go
-func NewSkillsLoader(workspaceDir, startDir string) *SkillsLoader
-```
-
 ### `NewTaskResolver`
 
 `NewTaskResolver` returns a task resolver for a set of pipelines.
 
 ```go
 func NewTaskResolver(pipelines []*model.Pipeline) *TaskResolver
-```
-
-### `NewVendorer`
-
-`NewVendorer` creates a vendorer writing into root/.atkins/skills.
-
-```go
-func NewVendorer(sourceDir, root string) *Vendorer
-```
-
-### `ParentWorkspaces`
-
-`ParentWorkspaces` returns the folders above dir holding .atkins/skills, nearest first,
-stopping below home when dir is inside it.
-
-```go
-func ParentWorkspaces(dir, home string) []string
 ```
 
 ### `PrintJSON`
@@ -1530,7 +1140,7 @@ func (*ExecutionContext) Render()
 
 ### `Resolve`
 
-`Resolve` returns the task a name resolves to, in the skill first, then globally.
+`Resolve` returns the pipeline's job a name resolves to.
 
 ```go
 func (*ExecutionContext) Resolve(taskName string) (*model.ResolvedTask, error)
@@ -1538,18 +1148,10 @@ func (*ExecutionContext) Resolve(taskName string) (*model.ResolvedTask, error)
 
 ### `Resolver`
 
-`Resolver` resolves tasks in the execution context.
+`Resolver` resolves tasks in the pipeline of this context.
 
 ```go
 func (*ExecutionContext) Resolver() *TaskResolver
-```
-
-### `SkillResolver`
-
-`SkillResolver` resolves tasks in skill context.
-
-```go
-func (*ExecutionContext) SkillResolver() *TaskResolver
 ```
 
 ### `ExecuteJob`
@@ -1608,83 +1210,6 @@ func (*Linter) Lint() []LintError
 func (*Pipeline) Run(ctx context.Context) error
 ```
 
-### `ID`
-
-`ID` returns the skill namespace, the file name without its extension.
-
-```go
-func (*Skill) ID() string
-```
-
-### `AddParentWorkspaces`
-
-`AddParentWorkspaces` adds the workspaces ParentWorkspaces finds above WorkspaceDir.
-
-```go
-func (*SkillsLoader) AddParentWorkspaces()
-```
-
-### `AddSkillsDir`
-
-`AddSkillsDir` adds a skills directory below the ones already there.
-
-```go
-func (*SkillsLoader) AddSkillsDir(dir string)
-```
-
-### `AddWorkspace`
-
-`AddWorkspace` adds dir/.atkins/skills, whose skills without when: run in dir.
-
-```go
-func (*SkillsLoader) AddWorkspace(dir string)
-```
-
-### `FindFile`
-
-`FindFile` returns the nearest folder from startDir up where any pattern matches.
-It checks every pattern in a folder before moving to the parent.
-
-```go
-func (*SkillsLoader) FindFile(patterns []string, startDir string) (string, bool)
-```
-
-### `FindFolder`
-
-`FindFolder` returns the nearest folder from startDir up that holds a folder named name.
-
-```go
-func (*SkillsLoader) FindFolder(name, startDir string) (string, bool)
-```
-
-### `Load`
-
-`Load` returns the error of a skill that does not load,
-or the pipelines of the active skills, one per ID.
-
-```go
-func (*SkillsLoader) Load() ([]*model.Pipeline, error)
-```
-
-### `LoadAll`
-
-`LoadAll` returns the error of a skill that does not load,
-or the pipelines Load returns followed by the inactive skills, marked Inactive.
-
-```go
-func (*SkillsLoader) LoadAll() ([]*model.Pipeline, error)
-```
-
-### `Scan`
-
-`Scan` returns every skill in directory order, active and inactive, with each ID's later copies,
-or the error of a directory that does not read
-or a skill that does not load.
-
-```go
-func (*SkillsLoader) Scan() ([]*Skill, error)
-```
-
 ### `Resolve`
 
 `Resolve` resolves a task name to its pipeline and job.
@@ -1699,51 +1224,6 @@ func (*TaskResolver) Resolve(taskName string) (*model.ResolvedTask, error)
 
 ```go
 func (*TaskResolver) ResolveName(name string, strict bool) (*model.ResolvedTask, error)
-```
-
-### `ResolveWithFallback`
-
-`ResolveWithFallback` resolves a ":" name with fallback alone,
-any other name with r first and then with fallback.
-
-```go
-func (*TaskResolver) ResolveWithFallback(taskName string, fallback *TaskResolver) (*model.ResolvedTask, error)
-```
-
-### `Pending`
-
-`Pending` returns the IDs a write would create or overwrite.
-
-```go
-func (*VendorResult) Pending() []string
-```
-
-### `Install`
-
-`Install` copies the pending skills into TargetDir, creating it when it
-doesn't exist, and returns the first error that stops a copy.
-
-```go
-func (*Vendorer) Install(result *VendorResult) error
-```
-
-### `Plan`
-
-`Plan` returns the skills the repository uses, or the error that stops it reading them.
-
-```go
-func (*Vendorer) Plan() (*VendorResult, error)
-```
-
-### `Run`
-
-`Run` plans the vendoring and installs what it selected.
-
-Plan on its own is the dry run: it reports the same selection without
-touching the repository.
-
-```go
-func (*Vendorer) Run() (*VendorResult, error)
 ```
 
 ### `Environ`

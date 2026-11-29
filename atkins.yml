@@ -26,7 +26,8 @@ jobs:
   setup:
     desc: "Install dev tools"
     steps:
-      - task: go:setup mdox:setup
+      - go install github.com/titpetric/tools/splint@main
+      - go install gotest.tools/gotestsum@latest
 
   install:
     desc: "Install atkins"
@@ -50,16 +51,14 @@ jobs:
     desc: "Generate docs"
     steps:
       - splint docs --split --out docs/api --strip-prefix github.com/titpetric ./...
-      - task: mdox:fmt
-        vars:
-          source: ./docs
+      - splint fix --markdown ./...
 
   fmt:
     desc: "Format the code"
     steps:
-      # go:fmt is splint fix and go mod tidy. One pass, so there is no order
-      # to get wrong.
-      - task: go:fmt
+      # One pass over the data model: imports grouped, ordered and pruned.
+      - splint fix ./...
+      - go mod tidy
       - splint ./... || true
 
   test:simple:
@@ -87,9 +86,9 @@ jobs:
     desc: "Run test fixtures"
     depends_on: install
     cmds:
-      - ./tests/detach.yml
-      - ./tests/depends_on.yml
-      - ./tests/root_jobs.yml
+      - ./tests/detach.yml summary
+      - ./tests/depends_on.yml test
+      - ./tests/root_jobs.yml job1 job2 job3
       - ./tests/stdin.yml
       - cat ./tests/stdin.yml | atkins
 

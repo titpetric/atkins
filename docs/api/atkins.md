@@ -8,22 +8,20 @@ import (
 
 Command atkins runs the jobs of a pipeline file and records each run.
 
-atkins finds `.atkins.yml`, a Taskfile, or the file of `-f`, from the
-working directory up, loads the skills that apply there and
-runs the jobs of the arguments, or `default`, as a tree it redraws
-on a terminal. `--lint` checks a pipeline, `-l` lists what it declares,
-`--help` prints the flags, the skills and the schema in one document.
+atkins finds `.atkins.yml`, `atkins.yml` or the file of `-f` from the
+working directory up, and runs the jobs of the arguments, or `default`,
+as a tree it redraws on a terminal. `--lint` checks a pipeline, `-l`
+lists what it declares, `--help` prints the flags and the schema in
+one document.
 
 Every run records its commands into two sqlite databases, the project's
 and the workspace's under `$HOME/.atkins`, or the file `ATKINS_DB` names
-with the mirrors listed after it; `--local` records nowhere.
+with the mirrors beside them; `--local` records nowhere.
 `--stats` reads them back and reports where the time goes: which command
 costs the most once its frequency counts, by day, by tool and by command
 key, as tables on a terminal, as markdown in a pipe, or as JSON and YAML
 for a program.
 
-`--vendor` lists the skills from `$HOME/.atkins/skills` the repository
-uses, and `--vendor --write` copies them into `.atkins/skills`.
 A menu edits `.atkins/config.yml`, and the help document lists its flag.
 
 ## Types
@@ -81,7 +79,6 @@ type Options struct {
 	LogFile          string
 	FinalOnly        bool
 	WorkingDirectory string
-	Jail             bool
 	JSON             bool
 	YAML             bool
 	Version          bool
@@ -98,11 +95,6 @@ type Options struct {
 
 	// Config opens the configuration menu for .atkins/config.yml.
 	Config bool
-
-	// Vendor copies the skills this repository uses into .atkins/skills.
-	// It reports the selection and writes nothing unless Write is true.
-	Vendor bool
-	Write  bool
 
 	// Prune removes the runs and commands older than OlderThan from the
 	// database DB names and releases the space, and runs no pipeline;
@@ -331,11 +323,6 @@ func Pipeline() *cli.Command
 ### `WriteHelp`
 
 `WriteHelp` renders `atkins --help` to a writer.
-
-WriteHelp scans the skills and loads none: the document lists every
-installed skill, marking what this directory does not activate, because a
-reader asking what atkins can do is not always standing in a
-repository that answers.
 
 ```go
 func WriteHelp(w io.Writer) error

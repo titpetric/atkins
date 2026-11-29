@@ -10,7 +10,7 @@ import (
 	"github.com/titpetric/atkins/runner"
 )
 
-func TestMergeSkillVariables_PreservesExistingKeys(t *testing.T) {
+func TestMergePipelineVariables_PreservesExistingKeys(t *testing.T) {
 	ctx := &runner.ExecutionContext{
 		Variables: runner.NewContextVariables(map[string]any{
 			"name":   "from-caller",
@@ -28,7 +28,7 @@ func TestMergeSkillVariables_PreservesExistingKeys(t *testing.T) {
 		},
 	}
 
-	err := runner.MergeSkillVariables(ctx, decl)
+	err := runner.MergePipelineVariables(ctx, decl)
 	assert.NoError(t, err)
 
 	// Existing keys keep their values
@@ -42,13 +42,13 @@ func TestMergeSkillVariables_PreservesExistingKeys(t *testing.T) {
 	assert.NotNil(t, ctx.Variables.Get("image"))
 }
 
-func TestMergeSkillVariables_NilDecl(t *testing.T) {
+func TestMergePipelineVariables_NilDecl(t *testing.T) {
 	ctx := &runner.ExecutionContext{
 		Variables: runner.NewContextVariables(map[string]any{"existing": "value"}),
 		Env:       make(map[string]string),
 	}
 
-	err := runner.MergeSkillVariables(ctx, nil)
+	err := runner.MergePipelineVariables(ctx, nil)
 	assert.NoError(t, err)
 	assert.Equal(t, "value", ctx.Variables.Get("existing"))
 }

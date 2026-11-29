@@ -38,8 +38,8 @@ func (jt *jobTracker) IsCompleted(jobName string) bool {
 // context. Copy clones the variables and the environment, and a step's vars
 // stay in the step. It shares the job tracker and the substitution memo, and
 // every copy agrees on which jobs finished and on what a `$(...)`
-// produced. A task name resolves in the skill's own pipeline first, then in
-// every loaded pipeline; a leading colon skips the skill.
+// produced. A task name resolves in the pipeline; a leading colon makes
+// the match exact.
 type ExecutionContext struct {
 	Context context.Context
 
@@ -50,10 +50,9 @@ type ExecutionContext struct {
 
 	Variables model.VariableStorage
 
-	Pipeline     *model.Pipeline
-	AllPipelines []*model.Pipeline // All loaded pipelines for cross-pipeline task references
-	Job          *model.Job
-	Step         *model.Step
+	Pipeline *model.Pipeline
+	Job      *model.Job
+	Step     *model.Step
 
 	Depth       int // Nesting depth for indentation
 	StepsCount  int // Total number of steps executed
@@ -92,19 +91,14 @@ type ExecutionContext struct {
 	Args []string
 }
 
-// Resolver resolves tasks in the execution context.
+// Resolver resolves tasks in the pipeline of this context.
 func (e *ExecutionContext) Resolver() *TaskResolver {
-	return NewTaskResolver(e.AllPipelines)
+	return NewTaskResolver([]*model.Pipeline{e.Pipeline})
 }
 
-// SkillResolver resolves tasks in skill context.
-func (e *ExecutionContext) SkillResolver() *TaskResolver {
-	return NewSkillResolver(e.Pipeline)
-}
-
-// Resolve returns the task a name resolves to, in the skill first, then globally.
+// Resolve returns the pipeline's job a name resolves to.
 func (e *ExecutionContext) Resolve(taskName string) (*model.ResolvedTask, error) {
-	return e.SkillResolver().ResolveWithFallback(taskName, e.Resolver())
+	return e.Resolver().Resolve(taskName)
 }
 
 // Copy returns a copy one level deeper, without Context.
@@ -120,7 +114,6 @@ func (e *ExecutionContext) Copy() *ExecutionContext {
 		Verbose:      e.Verbose,
 		Dir:          e.Dir,
 		Pipeline:     e.Pipeline,
-		AllPipelines: e.AllPipelines,
 		Job:          e.Job,
 		Step:         e.Step,
 		Depth:        e.Depth + 1,

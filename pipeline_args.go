@@ -5,17 +5,7 @@ import (
 	"strings"
 
 	"github.com/titpetric/atkins/model"
-	"github.com/titpetric/atkins/runner"
 )
-
-// loadSkills loads the active skills, and with -l --all the inactive
-// ones too.
-func loadSkills(loader *runner.SkillsLoader, opts *Options) ([]*model.Pipeline, error) {
-	if opts.List && opts.All {
-		return loader.LoadAll()
-	}
-	return loader.Load()
-}
 
 // splitJobArgs separates the arguments after a bare -- from the job
 // names and files before it. dash is the position of -- in the parsed

@@ -14,9 +14,8 @@ import (
 // a lint failure ends it with io.EOF after printing the findings, as
 // JSON or YAML with --json or --yaml.
 func lintPipelines(opts *Options, pipelines []*model.Pipeline) (done bool, err error) {
-	lintable := activeSkills(pipelines)
-	for _, pipeline := range lintable {
-		linter := runner.NewLinterWithPipelines(pipeline, lintable)
+	for _, pipeline := range pipelines {
+		linter := runner.NewLinter(pipeline)
 		lintErrors := linter.Lint()
 		if len(lintErrors) == 0 {
 			continue
@@ -43,16 +42,4 @@ func lintPipelines(opts *Options, pipelines []*model.Pipeline) (done bool, err e
 		return true, nil
 	}
 	return false, nil
-}
-
-// activeSkills returns the pipelines without the inactive skills a
-// listing with --all carries.
-func activeSkills(pipelines []*model.Pipeline) []*model.Pipeline {
-	result := make([]*model.Pipeline, 0, len(pipelines))
-	for _, p := range pipelines {
-		if !p.Inactive {
-			result = append(result, p)
-		}
-	}
-	return result
 }

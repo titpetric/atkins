@@ -9,12 +9,11 @@ import (
 Package `helpdoc` renders `atkins --help`.
 
 The help reads as a document: the usage line, the commands, every flag
-with its default, the skills installed on this machine with the jobs
-each contributes, and a reference for the atkins.yml schema. A person
+with its default, and a reference for the atkins.yml schema. A person
 or an agent reading it can run atkins and write a pipeline without
 opening a second page. The section order lets a reader stop early: what
-to type, then the flags, then the jobs the installed skills add, then
-the schema for writing a pipeline of your own.
+to type, then the flags, then the schema for writing a pipeline of
+your own.
 
 Write builds the document as plain markdown throughout, with padded
 table cells so it reads as columns in a file too. Write adds colour -
@@ -71,15 +70,6 @@ type Options struct {
 
 	// Commands are the subcommands, the default one first.
 	Commands []Command
-
-	// Skills are the skill files found on disk, in precedence order.
-	// Write deduplicates them by ID and reports the ones the current
-	// directory does not activate.
-	Skills []*runner.Skill
-
-	// SkillDirs are the directories the skills come from, in
-	// precedence order, printed so a reader knows where to add one.
-	SkillDirs []string
 
 	// Color turns on ANSI colour for headings. Callers set it from a
 	// terminal check on the writer. A redirected help document is

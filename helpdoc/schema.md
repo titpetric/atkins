@@ -26,13 +26,12 @@ Four more shorthands, in the same spirit:
 | Key             | Type         | Meaning                                                 |
 |-----------------|--------------|---------------------------------------------------------|
 | `name`          | string       | pipeline name, shown in `-l`; defaults to the file name |
-| `help`          | string       | what the file is for, shown in `--help`; used by skills |
+| `help`          | string       | what the file is for, as `-l --json` reports it          |
 | `dir`           | string       | working directory for every job                         |
 | `jobs`, `tasks` | map          | the jobs, keyed by the name `atkins <name>` runs        |
 | `vars`          | map          | variables, read as `${{ name }}`                        |
 | `env`           | object       | `{vars, include}`, exported into every command          |
 | `include`       | string, list | YAML files read into `vars`; `env.include` reads dotenv into `env` |
-| `when`          | object       | `{files: [...]}`, the paths that activate a skill       |
 
 ### A job
 
@@ -57,6 +56,7 @@ Four more shorthands, in the same spirit:
 | `interactive`   | bool         | false          | stream output live and connect stdin                |
 | `summarize`     | bool         | false          | collapse output to the last lines                   |
 | `quiet`         | bool         | false          | drop the output                                     |
+| `when`          | object       | none           | `{files, here, contains}`, the files that activate this job |
 
 ### A step
 

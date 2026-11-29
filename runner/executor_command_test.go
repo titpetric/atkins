@@ -26,10 +26,9 @@ func TestTTYFollowsTerminalDetection(t *testing.T) {
 
 		var transcript bytes.Buffer
 		err := RunPipeline(t.Context(), pipeline, PipelineOptions{
-			Jobs:         []string{"probe"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Transcript:   &transcript,
+			Jobs:       []string{"probe"},
+			Silent:     true,
+			Transcript: &transcript,
 		})
 		assert.NoError(t, err)
 		return transcript.String()
@@ -72,10 +71,9 @@ func TestExecStep_Args(t *testing.T) {
 		}
 
 		err := RunPipeline(t.Context(), pipeline, PipelineOptions{
-			Jobs:         []string{"custom"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Args:         args,
+			Jobs:   []string{"custom"},
+			Silent: true,
+			Args:   args,
 		})
 		assert.NoError(t, err)
 
@@ -116,11 +114,10 @@ func TestExecStep_Output(t *testing.T) {
 
 		var transcript bytes.Buffer
 		err = RunPipeline(t.Context(), pipeline, PipelineOptions{
-			Jobs:         []string{"custom"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Args:         []string{"exec-output"},
-			Transcript:   &transcript,
+			Jobs:       []string{"custom"},
+			Silent:     true,
+			Args:       []string{"exec-output"},
+			Transcript: &transcript,
 		})
 		assert.NoError(t, err)
 		return transcript.String()

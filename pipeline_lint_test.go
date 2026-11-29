@@ -13,8 +13,7 @@ import (
 )
 
 // TestLintPipelines_JSON checks -l --json prints a lint failure as JSON
-// naming each finding and ends the invocation with an error, while an
-// inactive skill with a broken reference does not fail the listing.
+// and ends the invocation with an error, while a valid pipeline passes.
 func TestLintPipelines_JSON(t *testing.T) {
 	broken := &model.Pipeline{
 		Name: "Broken",
@@ -23,12 +22,11 @@ func TestLintPipelines_JSON(t *testing.T) {
 			"default": {Steps: []*model.Step{{Task: "missing"}}},
 		},
 	}
-	inactive := &model.Pipeline{
-		ID:       "composer",
-		Name:     "Composer",
-		Inactive: true,
+	valid := &model.Pipeline{
+		Name: "Valid",
+		Path: "/ws/atkins.yml",
 		Jobs: map[string]*model.Job{
-			"update": {Steps: []*model.Step{{Task: "missing"}}},
+			"default": {Steps: []*model.Step{{Exec: []string{"true"}}}},
 		},
 	}
 
@@ -60,7 +58,7 @@ func TestLintPipelines_JSON(t *testing.T) {
 	assert.Equal(t, "default", result.Lint[0].Job)
 	assert.Equal(t, "/ws/atkins.yml", result.Lint[0].Path)
 
-	out, done, err = capture(inactive)
+	out, done, err = capture(valid)
 	assert.False(t, done)
 	assert.NoError(t, err)
 	assert.Equal(t, "", out)

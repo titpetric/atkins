@@ -24,9 +24,9 @@ func main() {
 // start writes the help document for --help and runs the command otherwise.
 func start(stdout io.Writer, args []string) error {
 	// The cli package prints a command list and nothing else, and its
-	// help hook is per command. The long document covers the flags, the
-	// skills and the schema at once. `main` answers --help here before
-	// selecting a command.
+	// help hook is per command. The long document covers the flags and
+	// the schema at once. `main` answers --help here before selecting a
+	// command.
 	if HelpRequested(HelpFlags(), args) {
 		return WriteHelp(stdout)
 	}

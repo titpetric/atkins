@@ -203,8 +203,7 @@ type Job struct {
 	// after a bare -- goes to the job's exec: steps as literal argv.
 	Args bool `yaml:"args,omitempty"`
 
-	// When gates the job on files in the folder atkins runs from, with
-	// the same rules as a skill's when: block.
+	// When gates the job on files in the folder atkins runs from.
 	When *PipelineWhen `yaml:"when,omitempty"`
 
 	Name   string `yaml:"-"`
@@ -279,30 +278,18 @@ type Migrations struct {
 type Pipeline struct {
 	*Decl
 
-	ID   string `yaml:"-"`
 	Name string `yaml:"name,omitempty"`
 	Dir  string `yaml:"dir,omitempty"`
 
 	// Help is one or two sentences on what the pipeline is for, and the
-	// files it reads and writes. `atkins --help` prints it under the
-	// skill the pipeline came from.
+	// files it reads and writes.
 	Help string `yaml:"help,omitempty"`
 
 	Jobs  map[string]*Job `yaml:"jobs,omitempty"`
 	Tasks map[string]*Job `yaml:"tasks,omitempty"`
 
-	When *PipelineWhen `yaml:"when,omitempty"`
-
 	// Path is the file the pipeline loads from, empty for stdin.
 	Path string `yaml:"-"`
-
-	// Matched is the file that satisfied the when: block of a skill,
-	// empty when the skill has no when: block or it does not match.
-	Matched string `yaml:"-"`
-
-	// Inactive marks a skill whose when: block does not match. Only the
-	// listing of -l --all carries one; it contributes no jobs to a run.
-	Inactive bool `yaml:"-"`
 }
 ```
 
@@ -323,10 +310,9 @@ type PipelineWalkFunc func(name string, job *Job) error
 
 ```go
 // PipelineWhen is a list of files that need to exist somewhere to
-// enable the pipeline, e.g. compose.yml for compose pipeline.
+// enable a job, e.g. compose.yml for a compose job.
 //
-// A job carries the same block to gate one job of a pipeline: where
-// its when: block does not match, the job stays out of the listing and
+// Where the block does not match, the job stays out of the listing and
 // running it fails with an error.
 type PipelineWhen struct {
 	// Files lists the patterns, any of which activates the block. Each
@@ -1298,7 +1284,7 @@ func (*Migrations) Update(opts ...QueryOption) string
 
 ### `GetAliases`
 
-`GetAliases` returns alias => job name, explicit job aliases ahead of the generated ones.
+`GetAliases` returns alias => job name for every alias a job declares.
 
 ```go
 func (*Pipeline) GetAliases() map[string]string

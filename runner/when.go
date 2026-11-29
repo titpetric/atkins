@@ -11,12 +11,12 @@ import (
 	"github.com/titpetric/atkins/model"
 )
 
-// whenContainsLimit caps how much of a file a when: contains check reads.
+// whenContainsLimit caps how much of a file the contains check reads.
 const whenContainsLimit = 1 << 20
 
-// WhenMatch is the outcome of evaluating a when: block.
+// WhenMatch reports where one when: block matched.
 //
-// An absolute pattern resolves on its own. A relative pattern resolves in
+// An absolute pattern resolves by itself. A relative pattern resolves in
 // the starting folder and then in every parent folder, nearest first, unless
 // the block sets here: true, which keeps the search to the starting folder.
 // In each folder the search tries every pattern before it moves to the
@@ -24,7 +24,7 @@ const whenContainsLimit = 1 << 20
 // regular expression counts. An invalid contains: expression never matches;
 // the linter reports it.
 type WhenMatch struct {
-	// Dir is the folder holding the matched file, where a skill runs.
+	// Dir is the folder holding the matched file.
 	Dir string
 
 	// File is the path the matching pattern resolved to.
@@ -86,9 +86,27 @@ func ValidateWhen(when *model.PipelineWhen) error {
 	return nil
 }
 
-// matchWhenFile resolves one pattern in dir. Without re it behaves as
-// MatchWhenPattern. With re it returns the first regular file the
-// pattern resolves to whose contents match re.
+// MatchWhenPattern returns what a `when: files:` pattern resolves to inside dir.
+func MatchWhenPattern(dir, pattern string) (match string, found bool) {
+	candidate := filepath.Join(dir, pattern)
+
+	if !strings.ContainsAny(pattern, "*?[") {
+		if _, err := os.Stat(candidate); err != nil {
+			return "", false
+		}
+		return candidate, true
+	}
+
+	// A malformed pattern reports no match.
+	matches, err := filepath.Glob(candidate)
+	if err != nil || len(matches) == 0 {
+		return "", false
+	}
+
+	return matches[0], true
+}
+
+// matchWhenFile returns the first file in dir the pattern names and re matches.
 func matchWhenFile(dir, pattern string, re *regexp.Regexp) (string, bool) {
 	if re == nil {
 		return MatchWhenPattern(dir, pattern)
@@ -111,8 +129,7 @@ func matchWhenFile(dir, pattern string, re *regexp.Regexp) (string, bool) {
 	return "", false
 }
 
-// fileContains reports whether a regular file's contents match re,
-// reading at most whenContainsLimit bytes.
+// fileContains reports whether a regular file's contents match re within whenContainsLimit.
 func fileContains(path string, re *regexp.Regexp) bool {
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {
@@ -132,7 +149,7 @@ func fileContains(path string, re *regexp.Regexp) bool {
 	return re.Match(data)
 }
 
-// ApplyJobWhen marks Inactive each job whose when: block does not match from startDir.
+// ApplyJobWhen marks Inactive each job the when: block excludes from startDir.
 func ApplyJobWhen(pipelines []*model.Pipeline, startDir string) {
 	for _, pipeline := range pipelines {
 		for _, job := range pipeline.GetJobs() {

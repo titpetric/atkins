@@ -11,7 +11,7 @@ import (
 func TestNewResolvedTask(t *testing.T) {
 	t.Parallel()
 
-	pipeline, job := &model.Pipeline{ID: "go"}, &model.Job{Desc: "build"}
-	task := model.NewResolvedTask(pipeline, job, "go:build")
-	assert.Equal(t, &model.ResolvedTask{Name: "go:build", Job: job, Pipeline: pipeline}, task)
+	pipeline, job := &model.Pipeline{}, &model.Job{Desc: "build"}
+	task := model.NewResolvedTask(pipeline, job, "build")
+	assert.Equal(t, &model.ResolvedTask{Name: "build", Job: job, Pipeline: pipeline}, task)
 }

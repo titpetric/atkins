@@ -20,16 +20,13 @@ func TestPipelineWhen_IsEmpty(t *testing.T) {
 	assert.False(t, (&model.PipelineWhen{Files: []string{"compose.yml"}}).IsEmpty())
 }
 
-// TestPipelineWhen_Decode checks here:, contains: and a job's own when:
-// decode alongside args: and an exec: step.
+// TestPipelineWhen_Decode checks here: and contains: decode on a job's
+// when: alongside args: and an exec: step.
 func TestPipelineWhen_Decode(t *testing.T) {
 	t.Parallel()
 
 	var pipeline model.Pipeline
 	assert.NoError(t, yaml.Unmarshal([]byte(`
-when:
-  files: [compose.yml]
-  here: true
 jobs:
   build:
     when:
@@ -42,8 +39,6 @@ jobs:
     steps:
       - exec: [docker, compose]
 `), &pipeline))
-
-	assert.Equal(t, &model.PipelineWhen{Files: []string{"compose.yml"}, Here: true}, pipeline.When)
 
 	build := pipeline.Jobs["build"]
 	assert.Equal(t, `(?m)^\s+build:`, build.When.Contains)

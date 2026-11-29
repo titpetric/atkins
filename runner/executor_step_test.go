@@ -76,9 +76,8 @@ func TestEchoStep_RunsOnce(t *testing.T) {
 	}
 
 	err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-		Jobs:         []string{"echoer"},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
+		Jobs:   []string{"echoer"},
+		Silent: true,
 	})
 	assert.NoError(t, err)
 

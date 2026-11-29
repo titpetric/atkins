@@ -13,28 +13,14 @@ import (
 	"github.com/titpetric/atkins/treeview"
 )
 
-// Section kinds in the list output.
-const (
-	KindPipeline = "pipeline"
-	KindSkill    = "skill"
-	KindAliases  = "aliases"
-)
-
-// OutputWhen reports a when: block in the list output and the file that
-// satisfied it.
-type OutputWhen struct {
-	Files    []string `json:"files" yaml:"files"`
-	Here     bool     `json:"here,omitempty" yaml:"here,omitempty"`
-	Contains string   `json:"contains,omitempty" yaml:"contains,omitempty"`
-	Matched  string   `json:"matched,omitempty" yaml:"matched,omitempty"`
-}
+// KindPipeline names the list output's section.
+const KindPipeline = "pipeline"
 
 // OutputItem represents a single command in the list output.
 type OutputItem struct {
 	ID string `json:"id" yaml:"id"`
 
-	// Name is the job name inside its pipeline, without the skill
-	// prefix, or the alias itself.
+	// Name is the job name inside its pipeline.
 	Name string `json:"name" yaml:"name"`
 
 	Desc string `json:"desc,omitempty" yaml:"desc,omitempty"`
@@ -66,40 +52,21 @@ type OutputItem struct {
 	Env []string `json:"env,omitempty" yaml:"env,omitempty"`
 
 	// Hidden reports a job with show: false, a job the file keeps out of
-	// menus. The listing carries it. A caller knows the job exists and
-	// what it does, and decides for itself whether to show it.
+	// menus. The listing carries it, and a caller decides whether to show it.
 	Hidden bool `json:"hidden,omitempty" yaml:"hidden,omitempty"`
-
-	// Active is false for a job of an inactive skill, which only a
-	// listing with --all includes. A job whose own when: block does not
-	// match never lists.
-	Active bool `json:"active" yaml:"active"`
-
-	When *OutputWhen `json:"when,omitempty" yaml:"when,omitempty"`
 }
 
-// OutputSection represents a pipeline section in the list output.
+// OutputSection represents the pipeline in the list output.
 type OutputSection struct {
-	// ID is the skill namespace, empty for the main pipeline and the
-	// aliases.
-	ID string `json:"id" yaml:"id"`
-
-	// Kind is one of pipeline, skill or aliases.
+	// Kind names the section, pipeline.
 	Kind string `json:"kind" yaml:"kind"`
 
-	// Path is the file the section loads from, empty for the aliases
-	// and for a pipeline read from stdin.
+	// Path is the file the section loads from, empty for a pipeline
+	// read from stdin.
 	Path string `json:"path,omitempty" yaml:"path,omitempty"`
 
-	// Dir is the folder the section's jobs run in, empty for the
-	// aliases and for an inactive skill.
+	// Dir is the folder the section's jobs run in.
 	Dir string `json:"dir,omitempty" yaml:"dir,omitempty"`
-
-	// Active is false for a skill whose when: block does not match.
-	// Only a listing with --all includes one.
-	Active bool `json:"active" yaml:"active"`
-
-	When *OutputWhen `json:"when,omitempty" yaml:"when,omitempty"`
 
 	Desc string `json:"desc" yaml:"desc"`
 
@@ -116,12 +83,8 @@ type OutputSection struct {
 
 // OutputOptions adjusts the list output.
 type OutputOptions struct {
-	// All includes the skills whose when: block does not match, with
-	// active: false.
-	All bool
-
-	// Dir is the folder the main pipeline runs in when it sets no
-	// dir: of its own. Empty means the folder of its file.
+	// Dir is the folder the pipeline runs in when it sets no dir: of its
+	// own. Empty means the folder of its file.
 	Dir string
 }
 
@@ -192,20 +155,7 @@ func ListPipelinesYAML(pipelines []*model.Pipeline, opts ...OutputOptions) error
 	return PrintYAML(buildListOutput(pipelines, opts...))
 }
 
-// ActivePipelines returns the pipelines a run sees: the active skills with their active jobs.
-func ActivePipelines(pipelines []*model.Pipeline) []*model.Pipeline {
-	result := make([]*model.Pipeline, 0, len(pipelines))
-	for _, p := range pipelines {
-		if p.Inactive {
-			continue
-		}
-		result = append(result, withoutInactiveJobs(p))
-	}
-	return result
-}
-
-// withoutInactiveJobs returns p, or a shallow copy of p whose job map
-// leaves out the inactive jobs.
+// withoutInactiveJobs returns p, or a copy whose job map leaves out the jobs a when: block excludes.
 func withoutInactiveJobs(p *model.Pipeline) *model.Pipeline {
 	jobs := p.GetJobs()
 	inactive := false
@@ -237,65 +187,26 @@ func withoutInactiveJobs(p *model.Pipeline) *model.Pipeline {
 
 // buildListOutput builds the structured list output from pipelines.
 func buildListOutput(pipelines []*model.Pipeline, opts ...OutputOptions) []OutputSection {
-	if len(pipelines) == 0 {
-		return nil
-	}
-
 	var opt OutputOptions
 	if len(opts) > 0 {
 		opt = opts[0]
 	}
 
-	// A job whose when: block does not match never lists; --all brings
-	// back the inactive skills only.
-	listed := make([]*model.Pipeline, 0, len(pipelines))
+	var sections []OutputSection
 	for _, p := range pipelines {
-		if p.Inactive && !opt.All {
+		if !p.HasJobs() {
 			continue
 		}
-		listed = append(listed, withoutInactiveJobs(p))
-	}
-
-	main, skills := separatePipelines(listed)
-	var sections []OutputSection
-
-	// Main pipeline section
-	if main != nil && main.HasJobs() {
-		section := buildPipelineSection(main, "")
+		section := buildPipelineSection(withoutInactiveJobs(p))
 		section.Kind = KindPipeline
-		section.Path = main.Path
-		section.Dir = pipelineDir(main, opt.Dir)
-		section.Active = true
+		section.Path = p.Path
+		section.Dir = pipelineDir(p, opt.Dir)
 		sections = append(sections, section)
 	}
-
-	// Aliases section
-	if aliases := buildAliasesSection(ActivePipelines(skills)); len(aliases.Cmds) > 0 {
-		sections = append(sections, aliases)
-	}
-
-	// Skill pipelines
-	for _, skill := range skills {
-		if skill.HasJobs() {
-			section := buildPipelineSection(skill, skill.ID)
-			section.ID = skill.ID
-			section.Kind = KindSkill
-			section.Path = skill.Path
-			section.Active = !skill.Inactive
-			section.When = outputWhen(skill.When, skill.Matched)
-			if section.Active {
-				section.Dir = pipelineDir(skill, "")
-			}
-			sections = append(sections, section)
-		}
-	}
-
 	return sections
 }
 
-// pipelineDir returns the folder the pipeline's jobs run in: its own
-// dir:, resolved against the folder of its file when relative, or
-// fallback, or the folder of its file.
+// pipelineDir returns the folder the pipeline's jobs run in.
 func pipelineDir(p *model.Pipeline, fallback string) string {
 	base := fallback
 	if base == "" && p.Path != "" {
@@ -311,21 +222,7 @@ func pipelineDir(p *model.Pipeline, fallback string) string {
 	}
 }
 
-// outputWhen converts a when: block for the list output.
-func outputWhen(when *model.PipelineWhen, matched string) *OutputWhen {
-	if when.IsEmpty() {
-		return nil
-	}
-	return &OutputWhen{
-		Files:    when.Files,
-		Here:     when.Here,
-		Contains: when.Contains,
-		Matched:  matched,
-	}
-}
-
-// argsExec returns the argv of the first exec: step of a job that takes
-// arguments, nil for any other job.
+// argsExec returns the argv of the first exec: step of a job that takes arguments.
 func argsExec(job *model.Job) []string {
 	if job == nil || !job.Args {
 		return nil
@@ -339,7 +236,7 @@ func argsExec(job *model.Job) []string {
 }
 
 // buildPipelineSection builds a section for a pipeline.
-func buildPipelineSection(p *model.Pipeline, prefix string) OutputSection {
+func buildPipelineSection(p *model.Pipeline) OutputSection {
 	jobs := p.GetJobs()
 	names := treeview.SortJobsByDepth(p.JobNames())
 
@@ -355,15 +252,10 @@ func buildPipelineSection(p *model.Pipeline, prefix string) OutputSection {
 	for _, name := range names {
 		job := jobs[name]
 
-		id := name
-		if prefix != "" {
-			id = prefix + ":" + name
-		}
-
 		cmds = append(cmds, OutputItem{
-			ID:          id,
+			ID:          name,
 			Desc:        job.Desc,
-			Cmd:         "atkins " + id,
+			Cmd:         "atkins " + name,
 			Name:        name,
 			Interactive: job.Interactive,
 			Args:        job.Args,
@@ -373,8 +265,6 @@ func buildPipelineSection(p *model.Pipeline, prefix string) OutputSection {
 			Steps:       stepLabels(job),
 			Env:         envFiles(job.Decl),
 			Hidden:      job.Show != nil && !*job.Show,
-			Active:      !p.Inactive,
-			When:        outputWhen(job.When, job.Matched),
 		})
 	}
 
@@ -387,8 +277,7 @@ func buildPipelineSection(p *model.Pipeline, prefix string) OutputSection {
 	}
 }
 
-// stepLabels returns the labels of a job's steps, the lines a listing
-// prints under it.
+// stepLabels returns the labels of a job's steps.
 func stepLabels(job *model.Job) []string {
 	var labels []string
 	for _, step := range job.Children() {
@@ -399,8 +288,7 @@ func stepLabels(job *model.Job) []string {
 	return labels
 }
 
-// includeFiles returns the files a declaration reads into its
-// variables.
+// includeFiles returns the files a declaration reads into its vars.
 func includeFiles(decl *model.Decl) []string {
 	if decl == nil || decl.Include == nil {
 		return nil
@@ -408,65 +296,10 @@ func includeFiles(decl *model.Decl) []string {
 	return decl.Include.Files
 }
 
-// envFiles returns the dotenv files a declaration reads into the
-// environment.
+// envFiles returns the dotenv files a declaration reads into the environment.
 func envFiles(decl *model.Decl) []string {
 	if decl == nil || decl.Env == nil || decl.Env.Include == nil {
 		return nil
 	}
 	return decl.Env.Include.Files
-}
-
-// buildAliasesSection builds the aliases section.
-func buildAliasesSection(skills []*model.Pipeline) OutputSection {
-	var cmds []OutputItem
-
-	for _, p := range skills {
-		jobs := p.GetJobs()
-
-		// Skill ID alone is an alias to skill:default if default job exists
-		if job, hasDefault := jobs["default"]; hasDefault {
-			item := OutputItem{
-				ID:     p.ID,
-				Cmd:    "atkins " + p.ID,
-				Name:   p.ID,
-				Active: true,
-			}
-			if job != nil {
-				item.Interactive, item.Args = job.Interactive, job.Args
-			}
-			cmds = append(cmds, item)
-		}
-
-		// Collect explicit aliases from all jobs
-		for jobName, job := range jobs {
-			for _, alias := range job.Aliases {
-				target := p.ID + ":" + jobName
-				if jobName == "default" {
-					target = p.ID
-				}
-				cmds = append(cmds, OutputItem{
-					ID:          alias,
-					Desc:        fmt.Sprintf("invokes %s", target),
-					Cmd:         "atkins " + alias,
-					Name:        alias,
-					Interactive: job.Interactive,
-					Args:        job.Args,
-					Active:      true,
-				})
-			}
-		}
-	}
-
-	// Sort aliases
-	sort.Slice(cmds, func(i, j int) bool {
-		return cmds[i].ID < cmds[j].ID
-	})
-
-	return OutputSection{
-		Desc:   "Aliases",
-		Cmds:   cmds,
-		Kind:   KindAliases,
-		Active: true,
-	}
 }

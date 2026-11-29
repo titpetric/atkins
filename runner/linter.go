@@ -16,25 +16,15 @@ type LintError struct {
 
 // Linter validates a pipeline for correctness.
 type Linter struct {
-	pipeline     *model.Pipeline
-	allPipelines []*model.Pipeline // All pipelines for cross-pipeline validation
-	errors       []LintError
+	pipeline *model.Pipeline
+	errors   []LintError
 }
 
-// NewLinter creates a new linter.
+// NewLinter returns a linter for a pipeline's dependencies, steps and when: blocks.
 func NewLinter(pipeline *model.Pipeline) *Linter {
 	return &Linter{
 		pipeline: pipeline,
 		errors:   make([]LintError, 0),
-	}
-}
-
-// NewLinterWithPipelines creates a linter with access to all pipelines for cross-pipeline validation.
-func NewLinterWithPipelines(pipeline *model.Pipeline, allPipelines []*model.Pipeline) *Linter {
-	return &Linter{
-		pipeline:     pipeline,
-		allPipelines: allPipelines,
-		errors:       make([]LintError, 0),
 	}
 }
 
@@ -46,17 +36,8 @@ func (l *Linter) Lint() []LintError {
 	return l.errors
 }
 
-// validateWhen checks that every contains: expression in a when: block
-// compiles, on the pipeline and on each job.
+// validateWhen reports a job with a when: contains: expression that does not compile.
 func (l *Linter) validateWhen() {
-	if err := ValidateWhen(l.pipeline.When); err != nil {
-		l.errors = append(l.errors, LintError{
-			Job:    "when",
-			Issue:  "invalid when",
-			Detail: err.Error(),
-		})
-	}
-
 	for jobName, job := range l.pipeline.GetJobs() {
 		if job == nil {
 			continue
@@ -135,18 +116,9 @@ func (l *Linter) validateTaskInvocations() {
 	}
 }
 
-// validateTaskReference validates a task reference using the shared TaskResolver.
-// It first tries resolving within the current pipeline (skill-local), then falls
-// back to all pipelines for cross-pipeline references.
+// validateTaskReference reports a step that names no job of the pipeline.
 func (l *Linter) validateTaskReference(taskName string) error {
-	// Try skill-local resolution first
-	localResolver := NewSkillResolver(l.pipeline)
-	if _, err := localResolver.Resolve(taskName); err == nil {
-		return nil
-	}
-
-	// Fall back to cross-pipeline resolution
-	resolver := NewTaskResolver(l.allPipelines)
+	resolver := NewTaskResolver([]*model.Pipeline{l.pipeline})
 	if _, err := resolver.Resolve(taskName); err != nil {
 		return fmt.Errorf("step references task '%s', but %s", taskName, err)
 	}
@@ -179,8 +151,7 @@ func GetDependencies(dependsOn any) []string {
 	}
 }
 
-// findDefaultJob finds the "default" job, either directly or via alias.
-// Returns the job name to use (which may differ from "default" if found via alias).
+// findDefaultJob returns the job "default" names, directly or through an alias.
 func findDefaultJob(jobs map[string]*model.Job) (string, bool) {
 	// First check for direct "default" job
 	if _, exists := jobs["default"]; exists {

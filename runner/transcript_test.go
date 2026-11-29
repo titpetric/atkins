@@ -27,10 +27,9 @@ func TestTranscript(t *testing.T) {
 
 		var transcript bytes.Buffer
 		err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"greet"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Transcript:   &transcript,
+			Jobs:       []string{"greet"},
+			Silent:     true,
+			Transcript: &transcript,
 		})
 		assert.NoError(t, err)
 
@@ -54,10 +53,9 @@ func TestTranscript(t *testing.T) {
 		// nobody needed in the first place.
 		var transcript bytes.Buffer
 		err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"boom"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Transcript:   &transcript,
+			Jobs:       []string{"boom"},
+			Silent:     true,
+			Transcript: &transcript,
 		})
 		assert.Error(t, err)
 
@@ -73,9 +71,8 @@ func TestTranscript(t *testing.T) {
 		}
 
 		err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"noop"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"noop"},
+			Silent: true,
 		})
 		assert.NoError(t, err)
 	})

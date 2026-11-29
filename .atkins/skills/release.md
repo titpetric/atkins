@@ -1,1 +1,0 @@
-`atkins release` prints the tag it would release and builds the assets locally. `atkins release:publish` publishes to GitHub. Tag the commit first: `release:publish:github` creates the release for an existing tag.

@@ -11,7 +11,6 @@ import (
 
 func TestPipeline_Keys(t *testing.T) {
 	type testcase struct {
-		id      string
 		jobs    map[string]*model.Job
 		want    []string
 		aliases map[string]string
@@ -30,37 +29,18 @@ func TestPipeline_Keys(t *testing.T) {
 			aliases: map[string]string{},
 		},
 		{
-			id: "go",
 			jobs: map[string]*model.Job{
-				"default": nil,
-				"build":   nil,
-				"test":    nil,
-				"lint":    nil,
-				"fmt":     nil,
+				"publish": {Aliases: []string{"release"}},
 			},
-			want: []string{"go:default", "go:build", "go:fmt", "go:lint", "go:test"},
+			want: []string{"publish"},
 			aliases: map[string]string{
-				"go": "go:default",
-			},
-		},
-		{
-			// An explicit alias that matches the skill ID sets the skill ID alias.
-			id: "release",
-			jobs: map[string]*model.Job{
-				"default": nil,
-				"publish": {Aliases: []string{"release"}}, // explicit alias matches skill ID
-			},
-			want: []string{"release:default", "release:publish"},
-			aliases: map[string]string{
-				// "release" points to publish, the job with the explicit alias.
-				"release": "release:publish",
+				"release": "publish",
 			},
 		},
 	}
 
 	for _, tc := range testcases {
 		pipeline := &model.Pipeline{
-			ID:   tc.id,
 			Jobs: tc.jobs,
 		}
 

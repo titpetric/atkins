@@ -8,7 +8,7 @@ import (
 	"github.com/titpetric/atkins/runner"
 )
 
-// TestRunPipeline_InactiveJob checks running a job whose when: block
+// TestRunPipeline_InactiveJob checks running a job the when: block
 // does not match fails, also through a task: reference.
 func TestRunPipeline_InactiveJob(t *testing.T) {
 	t.Parallel()
@@ -24,9 +24,8 @@ func TestRunPipeline_InactiveJob(t *testing.T) {
 
 	for _, job := range []string{"build", "all"} {
 		err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{job},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{job},
+			Silent: true,
 		})
 		assert.ErrorContains(t, err, "does not apply here")
 	}

@@ -53,9 +53,8 @@ func TestSubstitutionRunsOncePerStep(t *testing.T) {
 		}
 
 		assert.NoError(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"work"},
+			Silent: true,
 		}))
 
 		assert.Equal(t, 1, ranCount(t, path))
@@ -78,9 +77,8 @@ func TestSubstitutionRunsOncePerStep(t *testing.T) {
 		}
 
 		assert.NoError(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"work"},
+			Silent: true,
 		}))
 
 		// The memo is for one step. A later step with the same command
@@ -105,9 +103,8 @@ func TestSubstitutionRunsOncePerStep(t *testing.T) {
 		}
 
 		assert.NoError(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"work"},
+			Silent: true,
 		}))
 
 		assert.Equal(t, 3, ranCount(t, path))
@@ -127,9 +124,8 @@ func TestSubstitutionRunsOncePerStep(t *testing.T) {
 		}
 
 		assert.NoError(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"work"},
+			Silent: true,
 		}))
 
 		data, err := os.ReadFile(out)

@@ -9,12 +9,9 @@ import (
 
 	"github.com/titpetric/atkins/helpdoc"
 	"github.com/titpetric/atkins/internal/assert"
-	"github.com/titpetric/atkins/model"
-	"github.com/titpetric/atkins/runner"
 )
 
-// testOptions builds a document with one command and two skills, one of
-// them inactive and one carrying a markdown companion.
+// testOptions builds a document with two commands and a few flags.
 func testOptions() *helpdoc.Options {
 	flags := pflag.NewFlagSet("run", pflag.ContinueOnError)
 	var list bool
@@ -23,39 +20,11 @@ func testOptions() *helpdoc.Options {
 	flags.StringVarP(&file, "file", "f", "atkins.yml", "Path to pipeline file")
 
 	return &helpdoc.Options{
-		Name:      "atkins",
-		Version:   "Version dev.",
-		SkillDirs: []string{".atkins/skills", "/home/user/.atkins/skills"},
+		Name:    "atkins",
+		Version: "Version dev.",
 		Commands: []helpdoc.Command{
 			{Name: "run", Title: "Run jobs from a pipeline file", Default: true, Flags: flags},
 			{Name: "server", Title: "Run the CI/CD server"},
-		},
-		Skills: []*runner.Skill{
-			{
-				Path:   "/home/user/.atkins/skills/go.yml",
-				Doc:    "`atkins go:fmt` formats the sources.",
-				Active: true,
-				Pipeline: &model.Pipeline{
-					ID:   "go",
-					Name: "Go build and test",
-					Help: "Builds, formats, lints and tests a Go module.",
-					Jobs: map[string]*model.Job{
-						"fmt":     {Desc: "Format the code"},
-						"default": {DependsOn: model.Dependencies{"fmt", "test"}},
-					},
-				},
-			},
-			{
-				Path:   "/home/user/.atkins/skills/tailwind.yml",
-				Active: false,
-				Pipeline: &model.Pipeline{
-					ID:    "tailwind",
-					Name:  "Tailwind CSS generation",
-					When:  &model.PipelineWhen{Files: []string{"tailwind.config.js"}},
-					Jobs:  map[string]*model.Job{"generate": {Desc: "Generate Tailwind CSS"}},
-					Tasks: nil,
-				},
-			},
 		},
 	}
 }
@@ -73,9 +42,6 @@ func TestWrite(t *testing.T) {
 		"Usage: atkins [flags] [job...]",
 		"## Commands",
 		"## Flags",
-		"## Skills",
-		"### Skill: go",
-		"### Skill: tailwind",
 		"## atkins.yml",
 		"### One idea, two spellings",
 	}
@@ -86,29 +52,6 @@ func TestWrite(t *testing.T) {
 		assert.GreaterOrEqual(t, index, 0, "%q missing or out of order", section)
 		offset += index
 	}
-}
-
-// TestWriteRendersSkills checks a skill contributes its purpose, its
-// markdown companion and its jobs, and that an inactive one says so.
-func TestWriteRendersSkills(t *testing.T) {
-	var out bytes.Buffer
-	assert.NoError(t, helpdoc.Write(&out, testOptions()))
-
-	doc := out.String()
-
-	assert.Contains(t, doc, "Builds, formats, lints and tests a Go module.")
-	assert.Contains(t, doc, "`atkins go:fmt` formats the sources.")
-	assert.Contains(t, doc, "`atkins go:fmt`")
-	assert.Contains(t, doc, "Format the code")
-
-	// The bare skill name addresses a default job.
-	assert.Contains(t, doc, "`atkins go`")
-	assert.Contains(t, doc, "runs fmt, test")
-
-	// A skill without help: falls back to its pipeline name.
-	assert.Contains(t, doc, "Tailwind CSS generation")
-	assert.Contains(t, doc, "Not active here")
-	assert.Contains(t, doc, "tailwind.config.js")
 }
 
 // TestWriteIsPlainWithoutColor checks a document written for a file
@@ -139,17 +82,4 @@ func TestWriteFlagTable(t *testing.T) {
 	assert.Contains(t, doc, "`-f, --file`")
 	assert.Contains(t, doc, "`atkins.yml`")
 	assert.Contains(t, doc, "List pipeline jobs and dependencies")
-}
-
-// TestWriteWithoutSkills checks the section states that no skills exist
-// and prints no empty table.
-func TestWriteWithoutSkills(t *testing.T) {
-	var out bytes.Buffer
-	assert.NoError(t, helpdoc.Write(&out, &helpdoc.Options{}))
-
-	doc := out.String()
-
-	assert.Contains(t, doc, "# atkins")
-	assert.Contains(t, doc, "No skills are installed.")
-	assert.Contains(t, doc, "## atkins.yml")
 }

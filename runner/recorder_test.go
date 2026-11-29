@@ -54,7 +54,6 @@ func TestRecorder(t *testing.T) {
 			Jobs:         []string{"work"},
 			PipelineFile: "atkins.yml",
 			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
 			Recorder:     recorder,
 		}))
 
@@ -94,10 +93,9 @@ func TestRecorder(t *testing.T) {
 		recorder := &fakeRecorder{}
 
 		assert.Error(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Recorder:     recorder,
+			Jobs:     []string{"work"},
+			Silent:   true,
+			Recorder: recorder,
 		}))
 
 		// A run that failed is the one most worth having a row for.
@@ -112,10 +110,9 @@ func TestRecorder(t *testing.T) {
 		// The pipeline has already happened and its exit code is already
 		// decided; a row the recorder fails to write does not change it.
 		assert.NoError(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
-			Recorder:     recorder,
+			Jobs:     []string{"work"},
+			Silent:   true,
+			Recorder: recorder,
 		}))
 		assert.NotNil(t, recorder.log)
 	})
@@ -124,9 +121,8 @@ func TestRecorder(t *testing.T) {
 		pipeline := twoStepPipeline()
 
 		assert.NoError(t, runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"work"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"work"},
+			Silent: true,
 		}))
 	})
 }

@@ -6,7 +6,6 @@ import (
 	"maps"
 	"os"
 	"slices"
-	"strings"
 
 	"github.com/titpetric/atkins/colors"
 	"github.com/titpetric/atkins/model"
@@ -14,9 +13,7 @@ import (
 	"github.com/titpetric/atkins/treeview"
 )
 
-// jobPlan is what a run resolves before it starts any job: the requested
-// jobs and their dependencies in run order, and a tree node for every job a
-// step can invoke. The first render shows the whole run.
+// jobPlan holds the jobs in run order and a tree node for every one a step can invoke.
 type jobPlan struct {
 	allJobs  map[string]*model.Job
 	jobOrder []string
@@ -43,7 +40,7 @@ func (p *Pipeline) planJobs(pipelineCtx *ExecutionContext, tree *treeview.Builde
 			if errors.As(err, &noDefaultErr) {
 				if !silentOutput {
 					fmt.Fprintf(os.Stderr, "%s Available jobs for this project:\n", colors.BrightYellow("atkins:"))
-					printAvailableJobs(noDefaultErr.Jobs, pipeline.ID)
+					printAvailableJobs(noDefaultErr.Jobs)
 					fmt.Fprintf(os.Stderr, "%s Job %q does not exist\n", colors.BrightRed("atkins:"), "default")
 				}
 				return nil, err
@@ -66,33 +63,15 @@ func (p *Pipeline) planJobs(pipelineCtx *ExecutionContext, tree *treeview.Builde
 	jobNodes := make(map[string]*treeview.TreeNode)
 	jobsToCreate := make(map[string]bool)
 
-	// Track cross-pipeline jobs separately (key is "skillID:jobName")
-	crossPipelineJobs := make(map[string]*model.Job)
-
-	// Task resolvers: skill-local and global
-	globalResolver := NewTaskResolver(p.opts.AllPipelines)
-	skillResolver := NewSkillResolver(pipeline)
+	resolver := NewTaskResolver([]*model.Pipeline{pipeline})
 
 	// Helper to resolve a task name to its job and canonical name.
 	resolveTaskName := func(taskName string) (string, *model.Job, error) {
-		resolved, err := skillResolver.ResolveWithFallback(taskName, globalResolver)
+		resolved, err := resolver.Resolve(taskName)
 		if err != nil {
 			return "", nil, err
 		}
-
-		canonicalName := resolved.Name
-
-		// Track cross-pipeline jobs for later lookup
-		if resolved.Pipeline != pipeline {
-			crossPipelineJobs[canonicalName] = resolved.Job
-		} else if pipeline.ID != "" {
-			// For same-pipeline jobs, strip the prefix to match allJobs keys.
-			// This ensures consistent naming: allJobs has non-prefixed keys,
-			// and jobNodes should use the same keys for lookup during execution.
-			canonicalName = strings.TrimPrefix(canonicalName, pipeline.ID+":")
-		}
-
-		return canonicalName, resolved.Job, nil
+		return resolved.Name, resolved.Job, nil
 	}
 
 	// Recursively find all jobs the run might invoke
@@ -153,22 +132,12 @@ func (p *Pipeline) planJobs(pipelineCtx *ExecutionContext, tree *treeview.Builde
 	// Only add root-level jobs to the tree display; a nested job joins when a task invokes it
 	jobsToCreateSorted := treeview.SortByOrder(jobsToCreate, jobOrder)
 	for _, jobName := range jobsToCreateSorted {
-		// Look up job from current pipeline or cross-pipeline jobs
 		job := allJobs[jobName]
 		if job == nil {
-			job = crossPipelineJobs[jobName]
-		}
-		if job == nil {
-			continue // Should not happen if findInvokedJobs worked correctly
+			continue
 		}
 
-		// Display name is the canonical name (already includes skill prefix for cross-pipeline)
 		displayName := jobName
-		if pipeline.ID != "" && !strings.Contains(jobName, ":") {
-			// Only prefix if it's a local job (not already prefixed)
-			displayName = pipeline.ID + ":" + jobName
-		}
-
 		jobLabel := displayName
 		if job.Desc != "" {
 			descInterpolated, err := InterpolateString(job.Desc, pipelineCtx)
@@ -240,9 +209,6 @@ func (p *Pipeline) planJobs(pipelineCtx *ExecutionContext, tree *treeview.Builde
 		}
 		job := allJobs[jobName]
 		if job == nil {
-			job = crossPipelineJobs[jobName]
-		}
-		if job == nil {
 			return
 		}
 		stepChildren := jobNode.Node.GetChildren()
@@ -254,9 +220,6 @@ func (p *Pipeline) planJobs(pipelineCtx *ExecutionContext, tree *treeview.Builde
 			// each one goes under the same step node, in order.
 			for _, taskRef := range step.Tasks() {
 				taskJob := allJobs[taskRef]
-				if taskJob == nil {
-					taskJob = crossPipelineJobs[taskRef]
-				}
 				if taskJob == nil {
 					continue
 				}
@@ -302,36 +265,27 @@ func buildAndAddStepsToJob(jobNode *treeview.TreeNode, steps []*model.Step) {
 	}
 }
 
-// printAvailableJobs prints available jobs in a format like task's.
-func printAvailableJobs(jobs map[string]*model.Job, pipelineID string) {
+// printAvailableJobs prints the root-level jobs in a format like task's.
+func printAvailableJobs(jobs map[string]*model.Job) {
 	names := treeview.SortJobsByDepth(slices.Collect(maps.Keys(jobs)))
 	maxLen := 0
 	for _, name := range names {
-		displayName := name
-		if pipelineID != "" {
-			displayName = pipelineID + ":" + name
-		}
-		if len(displayName) > maxLen {
-			maxLen = len(displayName)
+		if len(name) > maxLen {
+			maxLen = len(name)
 		}
 	}
 
 	for _, name := range names {
 		job := jobs[name]
 		if !job.IsRootLevel() {
-			continue // Skip nested jobs
+			continue
 		}
 
-		displayName := name
-		if pipelineID != "" {
-			displayName = pipelineID + ":" + name
-		}
-
-		padding := maxLen - len(displayName) + 2
+		padding := maxLen - len(name) + 2
 		if job.Desc != "" {
-			fmt.Fprintf(os.Stderr, "* %s:%*s%s\n", colors.BrightGreen(displayName), padding, "", job.Desc)
+			fmt.Fprintf(os.Stderr, "* %s:%*s%s\n", colors.BrightGreen(name), padding, "", job.Desc)
 		} else {
-			fmt.Fprintf(os.Stderr, "* %s:\n", colors.BrightGreen(displayName))
+			fmt.Fprintf(os.Stderr, "* %s:\n", colors.BrightGreen(name))
 		}
 	}
 }

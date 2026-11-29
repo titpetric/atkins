@@ -230,67 +230,6 @@ func TestResolveJobDependencies_NoDefault(t *testing.T) {
 	assert.ErrorAs(t, err, &noDefaultErr)
 }
 
-// TestLinterWithPipelines_CrossPipelineValidation tests cross-pipeline task validation
-func TestLinterWithPipelines_CrossPipelineValidation(t *testing.T) {
-	mainPipeline := &model.Pipeline{
-		ID:   "",
-		Name: "main",
-		Jobs: map[string]*model.Job{
-			"build": {Name: "build", Steps: []*model.Step{{Run: "echo build"}}},
-		},
-	}
-
-	goSkill := &model.Pipeline{
-		ID:   "go",
-		Name: "Go Skill",
-		Jobs: map[string]*model.Job{
-			"test": {
-				Name: "test",
-				Steps: []*model.Step{
-					{Task: ":build"}, // Reference main pipeline
-				},
-			},
-		},
-	}
-
-	allPipelines := []*model.Pipeline{mainPipeline, goSkill}
-
-	// Check goSkill with access to all pipelines
-	linter := NewLinterWithPipelines(goSkill, allPipelines)
-	errors := linter.Lint()
-	assert.Len(t, errors, 0, "valid cross-pipeline reference should not produce errors")
-}
-
-// TestLinterWithPipelines_InvalidCrossPipelineRef tests invalid cross-pipeline references
-func TestLinterWithPipelines_InvalidCrossPipelineRef(t *testing.T) {
-	mainPipeline := &model.Pipeline{
-		ID:   "",
-		Name: "main",
-		Jobs: map[string]*model.Job{},
-	}
-
-	goSkill := &model.Pipeline{
-		ID:   "go",
-		Name: "Go Skill",
-		Jobs: map[string]*model.Job{
-			"test": {
-				Name: "test",
-				Steps: []*model.Step{
-					{Task: ":nonexistent"}, // Reference that doesn't exist
-				},
-			},
-		},
-	}
-
-	allPipelines := []*model.Pipeline{mainPipeline, goSkill}
-
-	linter := NewLinterWithPipelines(goSkill, allPipelines)
-	errors := linter.Lint()
-	assert.Len(t, errors, 1)
-	assert.Equal(t, "missing task reference", errors[0].Issue)
-	assert.Contains(t, errors[0].Detail, ":nonexistent")
-}
-
 func TestValidateJobRequirements(t *testing.T) {
 	tests := []struct {
 		name      string

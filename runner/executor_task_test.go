@@ -43,9 +43,8 @@ func TestTaskLoopWithLazyCallSiteVar(t *testing.T) {
 	}
 
 	err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-		Jobs:         []string{"fmt"},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
+		Jobs:   []string{"fmt"},
+		Silent: true,
 	})
 	assert.NoError(t, err)
 
@@ -92,9 +91,8 @@ func TestDeferredTaskLoopExpandsOnce(t *testing.T) {
 	}
 
 	err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-		Jobs:         []string{"caller"},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
+		Jobs:   []string{"caller"},
+		Silent: true,
 	})
 	assert.NoError(t, err)
 
@@ -201,9 +199,8 @@ func TestInvokedTask_SkipsWhenSubshellConditionFalse(t *testing.T) {
 	}
 
 	err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-		Jobs:         []string{"caller"},
-		Silent:       true,
-		AllPipelines: []*model.Pipeline{pipeline},
+		Jobs:   []string{"caller"},
+		Silent: true,
 	})
 	assert.NoError(t, err)
 	_, statErr := os.Stat(marker)
@@ -233,9 +230,8 @@ func TestTaskStep_MultipleTaskNames(t *testing.T) {
 		tmpDir := t.TempDir()
 		pipeline := newPipeline(tmpDir, task)
 		err := runner.RunPipeline(t.Context(), pipeline, runner.PipelineOptions{
-			Jobs:         []string{"caller"},
-			Silent:       true,
-			AllPipelines: []*model.Pipeline{pipeline},
+			Jobs:   []string{"caller"},
+			Silent: true,
 		})
 
 		log, readErr := os.ReadFile(tmpDir + "/log")

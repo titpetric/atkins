@@ -15,9 +15,7 @@ import (
 	"github.com/titpetric/atkins/treeview"
 )
 
-// executeTaskStep executes the task/job references of a step. A step may
-// name more than one job in one task: field (`task: lint test build`); they run
-// in sequence and the step fails on the first one that fails.
+// executeTaskStep runs a step's task references in order, failing on the first.
 func (e *Executor) executeTaskStep(ctx context.Context, execCtx *ExecutionContext, step *model.Step, stepNode *treeview.Node) error {
 	tasks := step.Tasks()
 	if len(tasks) == 0 {
@@ -38,8 +36,7 @@ func (e *Executor) executeTaskStep(ctx context.Context, execCtx *ExecutionContex
 	return nil
 }
 
-// executeTaskRef executes a single task/job reference from within a step.
-// Supports both simple task invocation and for loop task invocation with loop variables
+// executeTaskRef runs one task reference, with its loop when it has one.
 func (e *Executor) executeTaskRef(ctx context.Context, execCtx *ExecutionContext, step *model.Step, taskRef string, stepNode *treeview.Node) error {
 	defer execCtx.Render()
 
@@ -145,7 +142,7 @@ func (e *Executor) executeTaskRef(ctx context.Context, execCtx *ExecutionContext
 
 	taskSkipped := false
 	err = func() error {
-		if err := MergeSkillVariables(taskCtx, targetPipeline.Decl); err != nil {
+		if err := MergePipelineVariables(taskCtx, targetPipeline.Decl); err != nil {
 			return err
 		}
 		// Resolve task job dir and vars with proper ordering
@@ -356,7 +353,7 @@ func (e *Executor) executeTaskStepWithLoop(ctx context.Context, execCtx *Executi
 			iterTreeNode.SetStatus(treeview.StatusRunning)
 			execCtx.Render()
 
-			if err := MergeSkillVariables(iterCtx, targetPipeline.Decl); err != nil {
+			if err := MergePipelineVariables(iterCtx, targetPipeline.Decl); err != nil {
 				iterTreeNode.SetStatus(treeview.StatusFailed)
 				return err
 			}
