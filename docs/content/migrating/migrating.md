@@ -22,7 +22,6 @@ Atkins supports two syntax styles (Taskfile-compatible and GitHub Actions-inspir
 - Full environment inheritance: Commands inherit the shell environment automatically, reducing configuration boilerplate
 - Local and CI parity: The same configuration works for local development and CI environments
 - Smaller binary: Single ~10MB binary with minimal dependencies
-- Skills system: Modular, reusable pipelines that projects share and activate conditionally
 
 ## Migration Guides
 

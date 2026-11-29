@@ -63,17 +63,19 @@ Output:
 ## List Output Schema
 
 ```yaml
-- desc: string        # Pipeline/section name
+- kind: pipeline      # The section kind
+  path: string        # The pipeline file
+  dir: string         # The folder its jobs run in
+  desc: string        # Pipeline name
+  help: string        # Purpose from the help: line (optional)
+  include: [string]   # Files read into vars (optional)
+  env: [string]       # Dotenv files read (optional)
   cmds:
-    - id: string      # Job identifier (e.g., "build", "go:test")
+    - id: string      # Job identifier (e.g., "build")
+      name: string    # Job name
       desc: string    # Job description (optional)
       cmd: string     # Full command to run this job
 ```
-
-Sections in order:
-1. Main pipeline jobs
-2. Aliases
-3. Skill pipeline jobs (one section per skill)
 
 ## Execution Output
 

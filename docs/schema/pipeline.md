@@ -32,7 +32,6 @@ jobs:       # or 'tasks:'
 | `include` | list   | Files to include for more variables |
 | `jobs`    | map    | Job definitions (GHA-style)         |
 | `tasks`   | map    | Task definitions (Taskfile-style)   |
-| `when`    | object | Conditions for skill activation     |
 
 ## Jobs vs Tasks
 
@@ -98,45 +97,6 @@ jobs:
   deploy:
     steps:
       - run: deploy --token ${{ api_token }}
-```
-
-## Skills and When Conditions
-
-Skills are pipelines that activate based on conditions:
-
-```yaml
-# .atkins/skills/go.yml
-name: Go Skill
-when:
-  files:
-    - go.mod
-
-jobs:
-  build:
-    steps:
-      - run: go build ./...
-```
-
-The `when.files` condition activates this skill when `go.mod` exists. Atkins expands entries carrying `*`, `?` or `[...]` as globs. `schema/*.up.sql` activates on a `schema` folder that holds migrations.
-
-## Multi-Document Pipelines
-
-A single file can contain two or more pipelines using YAML document separators:
-
-```yaml
-name: Main Pipeline
-
-jobs:
-  default:
-    steps:
-      - run: echo "Main"
----
-name: Secondary Pipeline
-
-jobs:
-  other:
-    steps:
-      - run: echo "Other"
 ```
 
 ## Example: Complete Pipeline

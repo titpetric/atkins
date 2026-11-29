@@ -18,14 +18,13 @@ Running jobs is the default: `atkins build` and `atkins run build` are the same 
 
 ### Choosing what runs
 
-| Flag                  | Short | Description                                                                                                      |
-|-----------------------|-------|------------------------------------------------------------------------------------------------------------------|
-| `--file`              | `-f`  | Pipeline file to use; skips discovery                                                                            |
-| `--working-directory` | `-w`  | Change to this directory before running                                                                          |
-| `--jail`              |       | Load skills from the project only, ignoring parent folders and `$HOME/.atkins`                                   |
-| `--list`              | `-l`  | List the jobs and dependencies and exit                                                                          |
-| `--all`               |       | With `--list`, include the skills whose `when:` block doesn't match; with `--stats`, list every recorded command |
-| `--lint`              |       | Check the pipeline for errors and exit                                                                           |
+| Flag                  | Short | Description                                 |
+|-----------------------|-------|---------------------------------------------|
+| `--file`              | `-f`  | Pipeline file to use; skips discovery       |
+| `--working-directory` | `-w`  | Change to this directory before running     |
+| `--list`              | `-l`  | List the jobs and dependencies and exit     |
+| `--all`               |       | With `--stats`, list every recorded command |
+| `--lint`              |       | Check the pipeline for errors and exit      |
 
 ### Output
 
@@ -54,11 +53,9 @@ Running jobs is the default: `atkins build` and `atkins run build` are the same 
 
 ### Project setup
 
-| Flag       | Description                                                        |
-|------------|--------------------------------------------------------------------|
-| `--config` | Open the configuration menu over `.atkins/config.yml`              |
-| `--vendor` | Report the skills this repository uses from `$HOME/.atkins/skills` |
-| `--write`  | With `--vendor`, write them into `.atkins/skills`                  |
+| Flag       | Description                                           |
+|------------|-------------------------------------------------------|
+| `--config` | Open the configuration menu over `.atkins/config.yml` |
 
 ## File Discovery
 
@@ -91,14 +88,11 @@ atkins build
 # Run multiple jobs in sequence
 atkins lint test build
 
-# Run namespaced job
-atkins go:test
-
 # Pass arguments to a job with args: true
-atkins compose:custom -- ps -a
+atkins custom -- ps -a
 ```
 
-Everything after a bare `--` is an argument for the job, never a job name or a pipeline file. The job must be the only one named and must set `args: true`; its `exec:` steps get the arguments appended as literal argv, and no shell parses them. See [Skills](./skills#job-arguments).
+Everything after a bare `--` is an argument for the job, never a job name or a pipeline file. The job must be the only one named and must set `args: true`; its `exec:` steps get the arguments appended as literal argv, and no shell parses them.
 
 ## Listing Jobs
 
@@ -111,12 +105,9 @@ atkins -l -y
 
 # List as JSON
 atkins -l -j
-
-# List as JSON, inactive skills included
-atkins -l -j --all
 ```
 
-The JSON and YAML listings name each section's kind, file, run folder and `when:` match, and each job's `name`, `interactive` and `args`. `--all` adds the skills whose `when:` block doesn't match, with `active: false`. See [Skills](./skills#listing-as-json) for the fields.
+The JSON and YAML listings name the pipeline's kind, file and run folder, and each job's `name`, `interactive` and `args`.
 
 Example output with `-l`:
 
@@ -124,13 +115,9 @@ Example output with `-l`:
 My Project
 
 * default:     Run all checks (depends_on: lint, test)
-* build:       Build the application
+* build:       Build the application (aliases: b)
 * test:        Run tests
 * lint:        Run linters
-
-Aliases
-
-* b:           (invokes: build)
 ```
 
 ## Linting
@@ -239,49 +226,6 @@ Shows:
 - Variable interpolation
 - Command evaluation
 - Timing details
-
-## Jail Mode
-
-Restrict skill loading to project scope only:
-
-```bash
-atkins --jail
-```
-
-Without `--jail`:
-- Loads skills from `.atkins/skills/`
-- Also loads from `.atkins/skills/` in the parent folders
-- Also loads from `$HOME/.atkins/skills/`
-
-With `--jail`:
-- Only loads from the project's `.atkins/skills/`
-- Ignores parent folders and global skills
-
-## Vendoring Skills
-
-Report the skills this repository uses from `$HOME/.atkins/skills`, and what copying them into `.atkins/skills` next to `.git` would change:
-
-```bash
-atkins --vendor
-```
-
-```text
-Found 7 local skills.
-Found usage for 3 skills.
-  + docker  +45 -0 (new)
-  ✓ go      (up to date)
-  ~ mdox    +4 -1 (changed)
-Would install: docker, mdox.
-Run atkins --vendor --write to write them.
-```
-
-The command writes nothing until `--write`, which creates the missing skills and overwrites a vendored copy that has drifted:
-
-```bash
-atkins --vendor --write
-```
-
-`--debug` adds the reason behind each skill selection and the diff behind the line counts. The copies are ordinary repository content. A clone or a CI agent gets the same jobs from the repository alone. `--vendor` and `--jail` are exclusive: jail mode excludes the directory vendoring reads from. See [Skills](./skills#vendoring) for the selection rules.
 
 ## Configuration
 

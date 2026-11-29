@@ -16,7 +16,6 @@ Atkins suits projects where:
 - A small, standalone binary matters. Atkins ships as a single ~10MB binary with no runtime dependencies.
 - Local and CI runs should behave identically. Write a pipeline once and run it the same way everywhere.
 - Jobs run in parallel with visible progress. Use `detach: true` to run jobs concurrently; the tree view shows what's happening.
-- Pipelines stay modular and reusable. Skills let you compose and conditionally activate groups of jobs across projects.
 - The cost of the tooling is measurable. Every run records a row per job and per command in `.atkins/atkins.db`, and `atkins --stats` ranks the commands by the time they have taken altogether.
 
 ## Examples
@@ -62,7 +61,7 @@ Run jobs concurrently with `detach: true` and see progress in the tree view:
 | Conditional execution    | `if:` (expr-lang) [^22]            | `if:` (expressions) [^23]        | `preconditions:` [^24]         | `skip` patterns [^25]      |
 | File discovery           | Auto-discovers configuration [^26] | Fixed `.github/workflows/` [^27] | `Taskfile.yml` [^28]           | `.lefthook.yml` [^29]      |
 | Dependencies             | `depends_on:`                      | `needs:`                         | `deps:`                        | N/A                        |
-| Plugin/extension system  | Skills [^30]                       | Actions marketplace [^31]        | Includes [^32]                 | N/A                        |
+| Plugin/extension system  | Includes [^30]                     | Actions marketplace [^31]        | Includes [^32]                 | N/A                        |
 | Output formats           | Tree, JSON, YAML                   | Logs                             | Text                           | Text                       |
 | Binary size              | ~10MB                              | N/A (cloud)                      | ~15MB                          | ~5MB                       |
 | Shebang support          | Yes                                | No                               | No                             | No                         |
@@ -97,7 +96,7 @@ Run jobs concurrently with `detach: true` and see progress in the tree view:
 [^27]: Fixed directory structure in repository
 [^28]: [Getting started with Taskfile](https://taskfile.dev/usage/#getting-started)
 [^29]: [Lefthook](https://github.com/evilmartians/lefthook)
-[^30]: Modular pipeline components with conditional activation
+[^30]: YAML files read into `vars` with `include:`
 [^31]: [Actions marketplace](https://github.com/marketplace?type=actions)
 [^32]: [Including other Taskfiles](https://taskfile.dev/usage/#including-other-taskfiles)
 

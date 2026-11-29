@@ -1,8 +1,0 @@
-$ atkins -f aliases.yml --final
-
-Job Aliases Example
-├─ docker_build - Build Docker image ✓
-│  └─ Building Docker image... ✓
-├─ docker_push - Push Docker image ✓
-│  └─ Pushing Docker image... ✓
-└─ all - Build and push (depends_on: docker_build, docker_push) ✓

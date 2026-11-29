@@ -19,7 +19,6 @@ Atkins is a command runner for local development and CI/CD environments. It exec
 - [Pipelines](./usage/pipelines.md) - Top-level configuration
 - [Jobs](./usage/jobs.md) - Job configuration and dependencies
 - [Steps](./usage/steps.md) - Step configuration and loops
-- [Skills](./usage/skills.md) - Modular pipeline components
 - [CLI Flags](./usage/cli-flags.md) - Command-line reference
 
 **Reference**

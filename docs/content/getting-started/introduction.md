@@ -4,7 +4,7 @@ subtitle: Portable command runner and CI tooling
 layout: page
 ---
 
-Atkins is a command runner for local development and CI/CD environments. It executes jobs defined in YAML files, displaying progress in an interactive tree view. Atkins inherits your shell environment automatically, runs jobs in parallel when needed, and supports modular "skills" that activate based on project context.
+Atkins is a command runner for local development and CI/CD environments. It executes jobs defined in YAML files, displaying progress in an interactive tree view. Atkins inherits your shell environment automatically and runs jobs in parallel when needed.
 
 ## Key Features
 
@@ -12,8 +12,6 @@ Atkins is a command runner for local development and CI/CD environments. It exec
 - Parallel execution with `detach: true` for jobs and steps
 - Two syntax styles: Taskfile-style (`tasks/cmds`) and GitHub Actions-style (`jobs/steps`)
 - YAML-friendly interpolation with `${{ var }}` for variables and `$(command)` for shell substitution
-- Cross-pipeline references using `:skill:task` syntax
-- Skills system for modular, reusable pipeline components that activate conditionally
 - An event database per checkout: every run records a row per job and per command, and `atkins --stats` reports where the time went
 
 ## Quick Example

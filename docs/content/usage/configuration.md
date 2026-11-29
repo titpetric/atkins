@@ -91,26 +91,23 @@ jobs:
       - run: echo "Deploying to ${{ environment }}"
 ```
 
-It merges variables: Atkins reads an included file's variables and skips its `jobs:` section, reads each path as a literal filename, and resolves a relative path from the current working directory. See [Includes](../reference/includes) for the merge order and `env: include:`'s dotenv form. To share jobs across files, use [Skills](./skills).
+It merges variables: Atkins reads an included file's variables and skips its `jobs:` section, reads each path as a literal filename, and resolves a relative path from the current working directory. See [Includes](../reference/includes) for the merge order and `env: include:`'s dotenv form.
 
-## Conditional Activation (`when:`)
+## Conditional Jobs (`when:`)
 
-The `when:` block controls when a skill activates based on project context. This is primarily used in [skill files](./skills).
+A job's `when:` block gates it on files in the folder atkins runs from.
 
 ```yaml
-name: Go build and test
-
-when:
-  files:
-    - go.mod
-
 jobs:
   test:
+    when:
+      files:
+        - go.mod
     steps:
       - run: go test ./...
 ```
 
-The skill activates only when `go.mod` exists. Listed files use OR logic. Any match activates the skill. See [Skills](./skills) for details.
+The job is active only when `go.mod` exists. Listed files use OR logic. Any match activates it. A job whose block does not match stays out of `-l` and fails when named.
 
 ## Complete Example
 

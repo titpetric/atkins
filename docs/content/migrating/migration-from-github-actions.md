@@ -91,10 +91,9 @@ In GHA, this requires expressing the full dependency graph upfront with `needs:`
 
 ### Field Name Differences
 
-| GitHub Actions | Atkins                         |
-|----------------|--------------------------------|
-| `runs-on`      | `ATKINS_LABELS` (agent labels) |
-| `needs`        | `depends_on:`                  |
+| GitHub Actions | Atkins        |
+|----------------|---------------|
+| `needs`        | `depends_on:` |
 
 ## Jobs and Dependencies
 
@@ -299,18 +298,18 @@ jobs:
 
 ## Summary
 
-| Concept             | GitHub Actions              | Atkins                                |
-|---------------------|-----------------------------|---------------------------------------|
-| Triggers            | `on: [push]`                | Not supported (use CI or cron)        |
-| Runner selection    | `runs-on:`                  | `ATKINS_LABELS` on self-hosted agents |
-| Hosted runners      | GitHub-hosted               | Machines you run                      |
-| Marketplace actions | `uses: actions/checkout@v4` | No counterpart                        |
-| Job dependencies    | `needs:`                    | `depends_on:`                         |
-| Inline job calls    | Not supported               | `task:` in steps                      |
-| Secrets             | `${{ secrets.X }}`          | Environment variables                 |
-| Matrix              | `strategy.matrix`           | `for:` with multi-iterator            |
-| Parallel            | Default                     | `detach: true`                        |
-| Run history         | Workflow runs               | Jobs recorded via `/api/dispatch`     |
+| Concept             | GitHub Actions              | Atkins                            |
+|---------------------|-----------------------------|-----------------------------------|
+| Triggers            | `on: [push]`                | Not supported (use CI or cron)    |
+| Runner selection    | `runs-on:`                  | Not supported                     |
+| Hosted runners      | GitHub-hosted               | Machines you run                  |
+| Marketplace actions | `uses: actions/checkout@v4` | No counterpart                    |
+| Job dependencies    | `needs:`                    | `depends_on:`                     |
+| Inline job calls    | Not supported               | `task:` in steps                  |
+| Secrets             | `${{ secrets.X }}`          | Environment variables             |
+| Matrix              | `strategy.matrix`           | `for:` with multi-iterator        |
+| Parallel            | Default                     | `detach: true`                    |
+| Run history         | Workflow runs               | Jobs recorded via `/api/dispatch` |
 
 ## Best Practices
 

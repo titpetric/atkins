@@ -4,7 +4,8 @@ subtitle: Running specific jobs with targeting syntax
 layout: page
 ---
 
-When you have many jobs and skills, Atkins lets you target exactly the job to run. You can target jobs by name, by skill namespace, or by alias. Understanding the resolution order helps when job names overlap.
+Atkins resolves a name on the command line to a job of the pipeline. A name
+matches an exact job name, an alias, or a unique suffix of a job name.
 
 ## Basic Targeting
 
@@ -18,291 +19,97 @@ atkins build
 atkins lint test build
 ```
 
-### Namespaced Jobs
+### The Default Job
 
-Jobs from skills use `skill:job` syntax:
-
-```bash
-# Run 'test' job from 'go' skill
-atkins go:test
-
-# Run 'build' job from 'docker' skill
-atkins docker:build
-```
-
-## The Default Job
-
-When running `atkins` without arguments:
-
-1. Looks for a job named `default`
-2. Falls back to a job with `default` in its aliases
-
-```yaml
-jobs:
-  all:
-    aliases: [default]
-    depends_on: [lint, test, build]
-```
-
-Without a default job, Atkins shows available jobs:
-
-```text
-atkins: Available jobs for this project:
-* build:       Build the application
-* test:        Run tests
-atkins: Job "default" does not exist
-```
-
-## Invoked Pipeline (`:` Prefix)
-
-The `:` prefix directly invokes a job, bypassing alias resolution.
-
-### Invoke Main Pipeline Job
+With no job named, Atkins runs `default`:
 
 ```bash
-# Invoke 'build' in main pipeline (bypasses aliases)
+atkins          # runs the default job
+atkins default  # the same
+```
+
+A pipeline without a `default` job fails and lists the jobs it declares.
+
+## Exact Match (`:` Prefix)
+
+A leading colon makes the name exact, with no alias or suffix matching:
+
+```bash
+# Run the job named 'build', never an alias
 atkins :build
 ```
 
-Use this when:
-- A skill has aliased `build` and you need the main pipeline's `build`
-- You need to skip alias resolution entirely
+Use it when an alias shadows the job you mean, or when a suffix would match
+more than one job.
 
-### Invoke Skill Pipeline Job
+## Aliases
 
-```bash
-# Invoke 'build' job in 'go' skill
-atkins :go:build
-
-# Invoke 'test' job in 'docker' skill
-atkins :docker:test
-```
-
-## Cross-Pipeline Task References
-
-Within a pipeline, steps can reference tasks from other pipelines using `:` syntax.
-
-### Reference Main Pipeline
+A job lists other names it answers to with `aliases:`. An alias resolves to
+its job wherever the name is unique.
 
 ```yaml
-# In a skill pipeline
-jobs:
-  deploy:
-    steps:
-      # Call 'build' from main pipeline
-      - task: :build
-      - run: echo "Deploying..."
-```
-
-### Reference Other Skills
-
-```yaml
-# In release skill
-jobs:
-  release:
-    steps:
-      # Call tasks from other skills
-      - task: :go:build
-      - task: :docker:build
-      - task: :docker:push
-```
-
-### Example: Multi-Skill Coordination
-
-**Main pipeline (atkins.yml):**
-
-```yaml
-name: My App
-
 jobs:
   build:
+    aliases: [b]
     steps:
-      - run: go build -o app
+      - run: go build ./...
 
-  deploy:
-    steps:
-      - task: :go:test      # From go skill
-      - task: :docker:build  # From docker skill
-      - run: kubectl apply -f k8s/
-```
-
-**Go skill (.atkins/skills/go.yml):**
-
-```yaml
-name: Go Skill
-when:
-  files: [go.mod]
-
-jobs:
   test:
     steps:
       - run: go test ./...
 ```
 
-**Docker skill (.atkins/skills/docker.yml):**
-
-```yaml
-name: Docker Skill
-when:
-  files: [Dockerfile]
-
-jobs:
-  build:
-    steps:
-      - run: docker build -t app .
-```
-
-## Aliases
-
-Jobs can have alternative names:
-
-@tabs
-@file "Namespace" job-targeting/namespace.yml
-@file "Aliases" job-targeting/aliases.yml
-
-![Namespace](./job-targeting/namespace.png)
-
-Now each of these works:
-
 ```bash
-atkins docker:build  # Full name
-atkins build         # Alias
-atkins b             # Short alias
-atkins db            # Another alias
+atkins b  # runs build
 ```
 
 ## Job Resolution Order
 
-When you invoke `atkins <name>`, resolution follows this precedence:
+Atkins resolves a name in this order:
 
-1. **Invoked pipeline** (`:` prefix) - directly invoke job, bypassing aliases
-2. **Main pipeline exact match** - job name matches exactly in main pipeline
-3. **Main pipeline alias** - alias matches in main pipeline
-4. **Skills exact match** - job name matches in a skill pipeline
-5. **Prefixed job** (`skill:job` syntax) - explicit skill targeting
-6. **Skills alias** - alias matches in a skill pipeline
-7. **Fuzzy match** - substring/suffix match (single match only)
+1. **Exact job name** - the job is called exactly that.
+2. **Alias** - a job declares the name in `aliases:`.
+3. **Exact case-insensitive name** - for a name written in another case.
+4. **Suffix match** - a job name ends with the name.
 
-If nothing matches, Atkins returns an error.
-
-Atkins resolves a name against the main pipeline's jobs and aliases first. If your main pipeline has a job with `aliases: [default]`, `atkins default` invokes that job.
+A suffix that matches more than one job is an error, and Atkins lists the
+candidates. A leading `:` stops after step 1.
 
 ## Fuzzy Matching
 
-Without an exact match, Atkins tries fuzzy matching:
-
-```bash
-# If 'docker:build' exists
-atkins build  # Matches via suffix
-```
-
-When two or more matches exist:
-
-```
-INFO: found 2 matching jobs:
-
-  - go:build
-  - docker:build
-```
-
-Use the full name or `:` prefix to disambiguate.
-
-## Jobs Named Like a Namespace
-
-A `:` in a job's own name has no special meaning to job resolution; Atkins matches the name as an exact key in the job map, the same as a name with no colon in it:
+A suffix of a job name resolves when it is unique:
 
 ```yaml
 jobs:
   build:
     steps:
-      - task: build:linux
-      - task: build:darwin
-
-  build:linux:
+      - run: go build ./...
+  build-image:
     steps:
-      - run: GOOS=linux go build
+      - run: docker build .
+```
 
-  build:darwin:
+```bash
+atkins image  # runs build-image
+atkins build  # runs build, the exact name
+```
+
+## Task References
+
+A `task:` step names a job of the same pipeline, resolved by the same rules:
+
+```yaml
+jobs:
+  default:
     steps:
-      - run: GOOS=darwin go build
-```
+      - task: lint test build
 
-```bash
-atkins build         # Runs build:linux and build:darwin
-atkins build:linux   # Also runs directly
-```
-
-Naming one directly, as above, runs it like any other job; `-l` lists it like any other job too.
-
-## Examples
-
-### Common Invocations
-
-```bash
-# Run default job
-atkins
-
-# Run specific job from main pipeline
-atkins test
-atkins up
-
-# Run skill job (explicit)
-atkins go:lint
-atkins docker:build
-```
-
-### Invoked Pipeline (`:` prefix)
-
-```bash
-# Invoke main pipeline job (bypasses aliases)
-atkins :up
-atkins :build
-
-# Invoke skill job directly
-atkins :go:build
-atkins :docker:push
-```
-
-### When to Use `:` Prefix
-
-Use the `:` prefix when:
-- You need to bypass alias resolution
-- A skill has aliased a common name you need to skip
-
-```bash
-# Main pipeline has 'up' job, runs via exact match
-atkins up
-
-# Bypass aliases and invoke main pipeline 'up' directly
-atkins :up
-```
-
-### Full Example
-
-```bash
-# Run default job
-atkins
-
-# Run 'build' from main pipeline
-atkins build
-
-# Run 'test' from go skill
-atkins go:test
-
-# Run 'up' from main pipeline (explicit)
-atkins :up
-
-# Run 'build' from docker skill (explicit)
-atkins :docker:build
-
-# Using alias (if 'b' is alias for build)
-atkins b
-
-# With file flag
-atkins -f ci/test.yml integration
+  lint:
+    steps:
+      - run: go vet ./...
 ```
 
 ## See Also
 
-- [CLI Flags](./cli-flags) - Command-line options
-- [Skills](./skills) - Skill namespacing and aliases
+- [Jobs](./jobs) - Job configuration and dependencies
+- [CLI Flags](./cli-flags) - Command-line reference

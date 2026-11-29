@@ -42,8 +42,6 @@ menu:
         url: /usage/conditionals
       - label: Loops
         url: /usage/loops
-      - label: Skills
-        url: /usage/skills
       - label: CLI Flags
         url: /usage/cli-flags
       - label: Job Targeting

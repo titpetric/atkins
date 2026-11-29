@@ -125,21 +125,8 @@ jobs:
 ```
 
 Names may repeat (`task: build build`), and Atkins resolves each name
-on its own. One `task:` can mix namespaced and `:`-prefixed references
-(`task: go:lint :build test`).
-
-### Cross-Pipeline References
-
-Reference tasks from other pipelines using `:` prefix:
-
-```yaml
-steps:
-  # Reference main pipeline's build task
-  - task: :build
-
-  # Reference go skill's test task
-  - task: :go:test
-```
+on its own. A name prefixed with `:` takes an exact job name and no alias
+(`task: :build`).
 
 ## For Loops
 

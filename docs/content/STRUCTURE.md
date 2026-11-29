@@ -21,7 +21,6 @@ This is the table of contents for the docs:
   - [Steps](./usage/steps.md)
   - [Conditionals](./usage/conditionals.md)
   - [Loops](./usage/loops.md)
-  - [Skills](./usage/skills.md)
   - [CLI Flags](./usage/cli-flags.md)
   - [Job Targeting](./usage/job-targeting.md)
   - [Script Mode](./usage/script-mode.md)
@@ -36,7 +35,7 @@ This is the table of contents for the docs:
 
 ### Introduction
 
-Overview of Atkins: a definition, key features (interactive tree display, parallel execution, two syntax styles, smart interpolation, skills system), a quick example, design philosophy, and output formats.
+Overview of Atkins: a definition, key features (interactive tree display, parallel execution, two syntax styles, smart interpolation), a quick example, design philosophy, and output formats.
 
 ### Installation
 
@@ -54,7 +53,7 @@ The atkins.yml schema in one page: the keys a pipeline, a job and a step accept,
 
 ### Pipeline
 
-Pipeline-level fields: `name`, `dir`, `vars`, `env`, `jobs`/`tasks`, `include`, `when`.
+Pipeline-level fields: `name`, `dir`, `vars`, `env`, `jobs`/`tasks`, `include`.
 
 ### Jobs
 
@@ -80,7 +79,7 @@ The [expr-lang](https://expr-lang.org/) expression syntax of `if:` conditions.
 
 ### Configuration
 
-Pipeline configuration format and syntax. Covers both syntax flavors (Taskfile-style and GHA-style), variable interpolation (`${{ expr }}` and `$(command)`), environment inheritance, `vars:` block, `env:` block, `include:` for composition, and `when:` for conditional skill activation.
+Pipeline configuration format and syntax. Covers both syntax flavors (Taskfile-style and GHA-style), variable interpolation (`${{ expr }}` and `$(command)`), environment inheritance, `vars:` block, `env:` block, `include:` for composition, and `when:` for gating a job.
 
 ### Pipelines
 
@@ -102,23 +101,18 @@ Conditional execution with if expressions. Covers expr-lang syntax, available va
 
 For loops and iteration. Covers loop syntax, required variables, and task invocation with loop variables.
 
-### Skills
-
-Modular pipeline components. Covers skill locations (project and global), conditional activation with `when:` and glob patterns, namespacing, aliases, default jobs, cross-skill references, skill variables, example skills (Go, Docker, Node.js), and vendoring global skills into a repository with `--vendor` / `--write`.
-
 ### CLI Flags
 
 Command-line options reference: file discovery order, running and listing jobs, output modes, and stdin input.
 
 **Choosing what runs**
 
-| Flag                  | Short | Description                                                                    |
-|-----------------------|-------|--------------------------------------------------------------------------------|
-| `--file`              | `-f`  | Pipeline file to use; skips discovery                                          |
-| `--working-directory` | `-w`  | Change to this directory before running                                        |
-| `--jail`              |       | Load skills from the project only, ignoring parent folders and `$HOME/.atkins` |
-| `--list`              | `-l`  | List the jobs and dependencies and exit                                        |
-| `--lint`              |       | Check the pipeline for errors and exit                                         |
+| Flag                  | Short | Description                             |
+|-----------------------|-------|-----------------------------------------|
+| `--file`              | `-f`  | Pipeline file to use; skips discovery   |
+| `--working-directory` | `-w`  | Change to this directory before running |
+| `--list`              | `-l`  | List the jobs and dependencies and exit |
+| `--lint`              |       | Check the pipeline for errors and exit  |
 
 **Output**
 
@@ -140,15 +134,13 @@ Command-line options reference: file discovery order, running and listing jobs, 
 
 **Project setup**
 
-| Flag       | Description                                                        |
-|------------|--------------------------------------------------------------------|
-| `--config` | Open the configuration menu over `.atkins/config.yml`              |
-| `--vendor` | Report the skills this repository uses from `$HOME/.atkins/skills` |
-| `--write`  | With `--vendor`, write them into `.atkins/skills`                  |
+| Flag       | Description                                           |
+|------------|-------------------------------------------------------|
+| `--config` | Open the configuration menu over `.atkins/config.yml` |
 
 ### Job Targeting
 
-Job resolution and targeting syntax. Covers basic targeting, namespaced jobs, root job targeting (`:` prefix), cross-pipeline task references, aliases, resolution order, and fuzzy matching.
+Job resolution and targeting syntax. Covers basic targeting, exact names with the `:` prefix, aliases, resolution order, and fuzzy matching.
 
 ### Script Mode
 
@@ -166,7 +158,7 @@ The event database and what it answers. Covers where the file lives and how atki
 
 ### Migrating to Atkins
 
-Overview page for migration. Covers why to migrate (cleaner syntax, environment inheritance, local/CI parity, smaller binary, skills). Links to specific migration guides. Explains how to use Atkins in CI environments.
+Overview page for migration. Covers why to migrate (cleaner syntax, environment inheritance, local/CI parity, smaller binary). Links to specific migration guides. Explains how to use Atkins in CI environments.
 
 ### Migration from Taskfile
 

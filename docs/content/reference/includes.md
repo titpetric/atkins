@@ -4,7 +4,7 @@ subtitle: File inclusion reference
 layout: page
 ---
 
-`include:` reads one or more files into `vars`, at the pipeline, job or step level. It does not merge jobs: Atkins ignores an included file's `jobs:` section, if it has one. To share jobs across files, use [Skills](../usage/skills).
+`include:` reads one or more files into `vars`, at the pipeline, job or step level. It does not merge jobs: Atkins ignores an included file's `jobs:` section, if it has one.
 
 ## Basic Include
 
@@ -51,4 +51,3 @@ env:
 
 - [Pipeline](./pipeline) - Pipeline configuration
 - [Variables](./variables) - Variable interpolation
-- [Skills](../usage/skills) - Sharing jobs across files

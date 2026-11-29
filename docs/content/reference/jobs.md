@@ -72,7 +72,7 @@ Execute jobs conditionally using `if`:
 
 ## String Shorthand
 
-A job can be a bare string, useful for simple commands and skills:
+A job can be a bare string, useful for simple commands:
 
 ```yaml
 jobs:

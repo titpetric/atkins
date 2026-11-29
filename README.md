@@ -1,4 +1,4 @@
-# atkins - A pipeline runner with skills for CI/CD and development
+# atkins - A pipeline runner for CI/CD and development
 
 Atkins is a minimal runner focused on usage in development, testing and
 enables portability between CI/CD environments. It features a nice CLI
@@ -10,7 +10,6 @@ steps in parallel.
 With atkins you can:
 
 - define pipelines, jobs and steps and run them
-- add project or system skills in `.atkins/skills`
 - run individual pipelines as executables
 - see where the time goes: every run records a row per job and per command
   in `.atkins/atkins.db`, and `atkins --stats` reports the commands by the
@@ -20,8 +19,7 @@ It's driven by yaml syntax, and supports shell interpolation with `$(...)`, and
 yaml friendly variable interpolation: `name: ${{app.name}}`.
 
 `atkins --help` prints the whole reference in one document: every command and
-flag, the skills installed on the machine with the jobs each contributes, and
-the atkins.yml schema. Redirected to a file, the output is markdown.
+flag, and the atkins.yml schema. Redirected to a file, the output is markdown.
 
 ## Documentation
 
@@ -44,7 +42,6 @@ the atkins.yml schema. Redirected to a file, the output is markdown.
   - [Steps](https://atkins.incubator.to/usage/steps)
   - [Conditionals](https://atkins.incubator.to/usage/conditionals)
   - [Loops](https://atkins.incubator.to/usage/loops)
-  - [Skills](https://atkins.incubator.to/usage/skills)
   - [CLI Flags](https://atkins.incubator.to/usage/cli-flags)
   - [Job Targeting](https://atkins.incubator.to/usage/job-targeting)
   - [Script Mode](https://atkins.incubator.to/usage/script-mode)
