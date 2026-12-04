@@ -28,15 +28,16 @@ Running jobs is the default: `atkins build` and `atkins run build` are the same 
 
 ### Output
 
-| Flag        | Short | Description                                       |
-|-------------|-------|---------------------------------------------------|
-| `--json`    | `-j`  | Emit the run, or the listing, as JSON             |
-| `--yaml`    | `-y`  | Emit the run, or the listing, as YAML             |
-| `--final`   |       | Print the tree once at the end, without redrawing |
-| `--log`     |       | Write an execution log to this file               |
-| `--debug`   |       | Print interpolation, evaluation and timing detail |
-| `--version` | `-v`  | Print the version and build information           |
-| `--help`    | `-h`  | Print the reference document and exit             |
+| Flag        | Short | Description                                        |
+|-------------|-------|----------------------------------------------------|
+| `--json`    | `-j`  | Emit the run, or the listing, as JSON              |
+| `--yaml`    | `-y`  | Emit the run, or the listing, as YAML              |
+| `--puml`    |       | Print the job graph as a PlantUML diagram and exit |
+| `--final`   |       | Print the tree once at the end, without redrawing  |
+| `--log`     |       | Write an execution log to this file                |
+| `--debug`   |       | Print interpolation, evaluation and timing detail  |
+| `--version` | `-v`  | Print the version and build information            |
+| `--help`    | `-h`  | Print the reference document and exit              |
 
 ### Statistics
 
@@ -119,6 +120,28 @@ My Project
 * test:        Run tests
 * lint:        Run linters
 ```
+
+## Diagram
+
+`--puml` prints the job graph as PlantUML and exits without running anything.
+
+```bash
+atkins --puml > pipeline.puml
+plantuml -tsvg pipeline.puml
+```
+
+An edge joins a job to each `depends_on` entry, each `task:` reference and each command that runs `atkins`. A bare `atkins` command links the default job. `atkins run build`, `atkins -f other.yml build` and `atkins build` all link `build`.
+
+A node is keyed by its pipeline path and job name. The same target in two files stays distinct. With `--json` or `--yaml`, `--puml` prints the nodes and edges the diagram is built from instead:
+
+```json
+{
+  "nodes": [{"id": "/ws/atkins.yml#default", "path": "/ws/atkins.yml", "target": "default"}],
+  "edges": [{"from": "/ws/atkins.yml#default", "to": "/ws/atkins.yml#build", "kind": "task"}]
+}
+```
+
+`kind` is `depends_on`, `task` or `atkins`.
 
 ## Linting
 

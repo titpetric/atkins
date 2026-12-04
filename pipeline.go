@@ -199,6 +199,20 @@ func runPipeline(ctx context.Context, opts *Options, args []string) error {
 		}
 	}
 
+	// Handle puml mode
+	if opts.Puml {
+		flow := runner.BuildFlow(pipelines)
+		if opts.JSON {
+			return runner.PrintJSON(flow)
+		}
+		if opts.YAML {
+			return runner.PrintYAML(flow)
+		}
+
+		fmt.Print(runner.FlowPuml(flow))
+		return nil
+	}
+
 	// Handle list mode
 	if opts.List {
 		listOpts := runner.OutputOptions{}

@@ -73,6 +73,7 @@ type Options struct {
 	Jobs             []string
 	Args             []string
 	List             bool
+	Puml             bool
 	All              bool
 	Lint             bool
 	Debug            bool

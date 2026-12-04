@@ -152,6 +152,48 @@ type Executor struct {
 </details>
 
 <details>
+<summary><code>type Flow</code></summary>
+
+```go
+// Flow is the job graph the pipelines declare.
+type Flow struct {
+	Nodes []FlowNode `json:"nodes" yaml:"nodes"`
+	Edges []FlowEdge `json:"edges" yaml:"edges"`
+}
+```
+
+</details>
+
+<details>
+<summary><code>type FlowEdge</code></summary>
+
+```go
+// FlowEdge joins two flow nodes; Kind is depends_on, task or atkins.
+type FlowEdge struct {
+	From string `json:"from" yaml:"from"`
+	To   string `json:"to" yaml:"to"`
+	Kind string `json:"kind" yaml:"kind"`
+}
+```
+
+</details>
+
+<details>
+<summary><code>type FlowNode</code></summary>
+
+```go
+// FlowNode is one job in the pipeline graph, keyed by its pipeline path and target name.
+type FlowNode struct {
+	ID     string `json:"id" yaml:"id"`
+	Path   string `json:"path" yaml:"path"`
+	Target string `json:"target" yaml:"target"`
+	Desc   string `json:"desc,omitempty" yaml:"desc,omitempty"`
+}
+```
+
+</details>
+
+<details>
 <summary><code>type FuzzyMatchError</code></summary>
 
 ```go
@@ -595,12 +637,14 @@ var ErrJobSkipped = errors.New("job skipped")
 ## Function symbols
 
 - `func ApplyJobWhen (pipelines []*model.Pipeline, startDir string)`
+- `func BuildFlow (pipelines []*model.Pipeline) Flow`
 - `func DefaultOptions () *Options`
 - `func DiscoverConfig (startDir string) (string, error)`
 - `func DiscoverConfigFromCwd () (string, error)`
 - `func EvaluateIf (ctx *ExecutionContext) (bool, error)`
 - `func EvaluateJobIf (ctx *ExecutionContext) (bool, error)`
 - `func ExpandFor (ctx *ExecutionContext, executeCommand func(string) (string, error)) ([]IterationContext, error)`
+- `func FlowPuml (flow Flow) string`
 - `func GetDependencies (dependsOn any) []string`
 - `func InterpolateCommand (cmd string, ctx *ExecutionContext) (string, error)`
 - `func InterpolateMap (ctx *ExecutionContext, m map[string]any) error`
@@ -675,6 +719,14 @@ var ErrJobSkipped = errors.New("job skipped")
 func ApplyJobWhen(pipelines []*model.Pipeline, startDir string)
 ```
 
+### `BuildFlow`
+
+`BuildFlow` returns the job graph of the pipelines: a node per job and an edge per reference.
+
+```go
+func BuildFlow(pipelines []*model.Pipeline) Flow
+```
+
 ### `DefaultOptions`
 
 `DefaultOptions` returns the default executor options.
@@ -732,6 +784,14 @@ for the patterns an iterator takes.
 
 ```go
 func ExpandFor(ctx *ExecutionContext, executeCommand func(string) (string, error)) ([]IterationContext, error)
+```
+
+### `FlowPuml`
+
+`FlowPuml` returns the flow as a PlantUML component diagram.
+
+```go
+func FlowPuml(flow Flow) string
 ```
 
 ### `GetDependencies`

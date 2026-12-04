@@ -10,6 +10,7 @@ type Options struct {
 	Jobs             []string
 	Args             []string
 	List             bool
+	Puml             bool
 	All              bool
 	Lint             bool
 	Debug            bool
@@ -51,6 +52,7 @@ func NewOptions() *Options {
 func (o *Options) Bind(fs *cli.FlagSet) {
 	fs.StringVarP(&o.File, "file", "f", "", "Path to pipeline file (auto-discovers .atkins.yml)")
 	fs.BoolVarP(&o.List, "list", "l", false, "List pipeline jobs and dependencies")
+	fs.BoolVar(&o.Puml, "puml", false, "Print the job graph as a PlantUML diagram, or its data with --json or --yaml")
 	fs.BoolVar(&o.All, "all", false, "With --stats, list every recorded command")
 	fs.BoolVar(&o.Lint, "lint", false, "Lint pipeline for errors")
 	fs.BoolVar(&o.Debug, "debug", false, "Print debug data")
