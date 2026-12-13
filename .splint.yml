@@ -1,5 +1,14 @@
 markdown:
-  # The documents here are wrapped by hand and reviewed line by line. Joining
-  # a paragraph into one line would read as a rewrite of every file, so the
-  # formatter keeps the breaks the author put inside one.
   soft-wraps: true
+
+imports:
+  pollution:
+    per-package: 4
+    ignore:
+      - golang.org/x
+      - github.com/spf13/pflag
+      - gopkg.in/yaml.v3
+
+importpolicy:
+  allow:
+    - gopkg.in/yaml.v3
