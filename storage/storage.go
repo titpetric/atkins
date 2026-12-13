@@ -39,8 +39,7 @@ type Storage struct {
 	path string
 }
 
-// NewStorage returns the databases a run in the working directory records
-// to, as Discover names them for list and OpenAll opens them.
+// NewStorage returns the databases a run in the working directory records to.
 func NewStorage(list string) ([]*Storage, error) {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -74,8 +73,7 @@ func OpenAll(ctx context.Context, paths ...string) ([]*Storage, error) {
 	return stores, failed
 }
 
-// NewStorageAt returns the migrated database at path, Memory for a private
-// one, creating the directory of a file.
+// NewStorageAt returns the migrated database at path, Memory for a private one.
 func NewStorageAt(ctx context.Context, path string) (*Storage, error) {
 	if path != "" && path != Memory {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
@@ -174,16 +172,11 @@ func stamp(at time.Time) *time.Time {
 	return &utc
 }
 
-// RawStartedAt returns the started_at of a command row as the database
-// holds the text, or the error of an empty table.
+// RawStartedAt returns the started_at text of a command row, or the error of an empty table.
 func (s *Storage) RawStartedAt(ctx context.Context) (string, error) {
-	client := s.client()
-	defer client.Close()
-	value, err := client.Get[string](ctx, "SELECT CAST(started_at AS TEXT) FROM command LIMIT 1")
-	if err != nil {
-		return "", err
-	}
-	return *value, nil
+	return deref(selectRow[string](ctx, s.db, rowQuery{
+		statement: "SELECT CAST(started_at AS TEXT) FROM command LIMIT 1",
+	}))
 }
 
 // Paths are the event databases a run records to, the project's and the
@@ -210,7 +203,7 @@ type Paths struct {
 // are its mirrors.
 const EnvDB = "ATKINS_DB"
 
-// Databases splits a database setting into its files, dropping empty entries.
+// Databases splits a database setting by the list separator, dropping empty entries.
 func Databases(list string) []string {
 	var files []string
 	for _, file := range filepath.SplitList(list) {
@@ -221,11 +214,7 @@ func Databases(list string) []string {
 	return files
 }
 
-// Discover returns the databases for dir and creates their folders. The
-// workspace's and its mirrors are the files list names, $ATKINS_DB when
-// list is empty, and $HOME/.atkins/atkins.db when neither names one. The
-// project's is the atkins.db of the nearest .atkins folder above dir, and
-// empty when that is one of the files named or there is none.
+// Discover returns the databases for dir and creates their folders.
 func Discover(dir string, list string) (Paths, error) {
 	files := Databases(list)
 	if len(files) == 0 {
@@ -264,8 +253,7 @@ func Discover(dir string, list string) (Paths, error) {
 	}
 }
 
-// List returns the databases a report reads: the workspace's alone
-// without a project, else both, the project's first.
+// List returns the databases a report reads, the project's first when there is one.
 func (p Paths) List() []string {
 	if p.Project == "" {
 		return []string{p.Workspace}

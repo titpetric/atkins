@@ -5,8 +5,7 @@ import (
 	"sort"
 )
 
-// CommandUsage is one command key in one bucket of time: the point a
-// chart stacked by command draws.
+// CommandUsage is a command key in a time bucket: a point of a chart stacked by command.
 type CommandUsage struct {
 	// Bucket is the start of the window, as the database spells a time.
 	Bucket string
@@ -21,8 +20,7 @@ type CommandUsage struct {
 	TotalMs int64
 }
 
-// commandUsageRow is one normalized form in one bucket, which the
-// report folds into its key.
+// commandUsageRow is a normalized form in a time bucket, folded by key.
 type commandUsageRow struct {
 	Bucket     string `db:"bucket"`
 	Normalized string `db:"normalized"`
@@ -30,32 +28,35 @@ type commandUsageRow struct {
 	TotalMs    int64  `db:"total_ms"`
 }
 
-// CommandUsage reports runs and time per command key per bucket, oldest
-// first and the most expensive first within a bucket.
+// CommandUsage reports runs and time per command key per bucket, oldest first, costliest first within a bucket.
 func (s *Storage) CommandUsage(ctx context.Context, req UsageRequest) ([]CommandUsage, error) {
+	rows, err := selectRows[commandUsageRow](ctx, s.db, commandUsageQuery(req))
+	return foldRows(rows, err, foldCommandUsage)
+}
+
+// commandUsageQuery builds the statement CommandUsage runs, or the unknown bucket error.
+func commandUsageQuery(req UsageRequest) rowQuery {
 	expression, err := bucketExpression(req.Bucket)
 	if err != nil {
-		return nil, err
+		return rowQuery{err: err}
 	}
 
 	where, args := commandWhere(req.Since, req.Until, req.Tool, req.Dir)
 
-	query := `SELECT
+	return rowQuery{
+		statement: `SELECT
 			` + expression + ` AS bucket,
 			normalized,
 			COUNT(*) AS runs,
 			SUM(duration_ms) AS total_ms
 		FROM command` + where + `
-		GROUP BY bucket, normalized`
-
-	client := s.client()
-	defer client.Close()
-
-	rows, err := client.Select[commandUsageRow](ctx, query, args...)
-	if err != nil {
-		return nil, err
+		GROUP BY bucket, normalized`,
+		args: args,
 	}
+}
 
+// foldCommandUsage folds each normalized form into its key and sorts the result.
+func foldCommandUsage(rows []commandUsageRow) []CommandUsage {
 	var (
 		order []string
 		byKey = map[string]*CommandUsage{}
@@ -90,5 +91,5 @@ func (s *Storage) CommandUsage(ctx context.Context, req UsageRequest) ([]Command
 		return usage[i].Command < usage[j].Command
 	})
 
-	return usage, nil
+	return usage
 }

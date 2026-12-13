@@ -32,7 +32,7 @@ type UsageRequest struct {
 	Dir string
 }
 
-// UsageEntry is one tool in one bucket of time, a point of a usage chart.
+// UsageEntry is a tool in a time bucket, a point of a usage chart.
 type UsageEntry struct {
 	// Bucket is the start of the window, as the database spells a time.
 	Bucket string `db:"bucket"`
@@ -46,29 +46,31 @@ type UsageEntry struct {
 	TotalMs int64 `db:"total_ms"`
 }
 
-// Usage returns the error of an unknown bucket, or the runs and time per
-// tool per bucket, oldest first: the series of a usage chart.
+// Usage returns the runs and time per tool per bucket, or the unknown bucket error.
 func (s *Storage) Usage(ctx context.Context, req UsageRequest) ([]UsageEntry, error) {
+	return selectRows[UsageEntry](ctx, s.db, usageQuery(req))
+}
+
+// usageQuery builds the statement Usage runs, or the unknown bucket error.
+func usageQuery(req UsageRequest) rowQuery {
 	expression, err := bucketExpression(req.Bucket)
 	if err != nil {
-		return nil, err
+		return rowQuery{err: err}
 	}
 
 	where, args := commandWhere(req.Since, req.Until, req.Tool, req.Dir)
 
-	query := `SELECT
+	return rowQuery{
+		statement: `SELECT
 			` + expression + ` AS bucket,
 			tool,
 			COUNT(*) AS runs,
 			SUM(duration_ms) AS total_ms
 		FROM command` + where + `
 		GROUP BY bucket, tool
-		ORDER BY bucket, total_ms DESC`
-
-	client := s.client()
-	defer client.Close()
-
-	return client.Select[UsageEntry](ctx, query, args...)
+		ORDER BY bucket, total_ms DESC`,
+		args: args,
+	}
 }
 
 // bucketExpression returns the SQL naming the window of a command by the

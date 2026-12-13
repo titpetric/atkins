@@ -30,8 +30,8 @@ type StatsRequest struct {
 	Limit int
 }
 
-// statRow is one normalized form as the query returns it, for the report
-// to fold into its key. MAX(started_at) has no declared column type for
+// statRow is a normalized form as the query returns it, before the report
+// folds it by key. MAX(started_at) has no declared column type for
 // the driver to convert by. The newest time arrives as text and
 // parseStamp reads it.
 type statRow struct {
@@ -43,8 +43,7 @@ type statRow struct {
 	LastAt     string `db:"last_at"`
 }
 
-// Stats returns the query error, or the command keys by the time they
-// have taken altogether, the most expensive first.
+// Stats returns the command keys by total time, costliest first, or the query error.
 func (s *Storage) Stats(ctx context.Context, req StatsRequest) ([]CommandStat, error) {
 	stats, err := s.keyed(ctx, req)
 	if err != nil {
@@ -66,9 +65,16 @@ func (s *Storage) Stats(ctx context.Context, req StatsRequest) ([]CommandStat, e
 
 // keyed returns every command key of the request, unsorted.
 func (s *Storage) keyed(ctx context.Context, req StatsRequest) ([]CommandStat, error) {
+	rows, err := selectRows[statRow](ctx, s.db, keyedQuery(req))
+	return foldRows(rows, err, foldStats)
+}
+
+// keyedQuery builds the statement keyed runs.
+func keyedQuery(req StatsRequest) rowQuery {
 	where, args := commandWhere(req.Since, req.Until, req.Tool, req.Dir)
 
-	query := `SELECT
+	return rowQuery{
+		statement: `SELECT
 			normalized,
 			COUNT(*) AS runs,
 			SUM(duration_ms) AS total_ms,
@@ -76,16 +82,13 @@ func (s *Storage) keyed(ctx context.Context, req StatsRequest) ([]CommandStat, e
 			SUM(CASE WHEN exit_code != 0 THEN 1 ELSE 0 END) AS failures,
 			MAX(started_at) AS last_at
 		FROM command` + where + `
-		GROUP BY normalized`
-
-	client := s.client()
-	defer client.Close()
-
-	rows, err := client.Select[statRow](ctx, query, args...)
-	if err != nil {
-		return nil, err
+		GROUP BY normalized`,
+		args: args,
 	}
+}
 
+// foldStats folds each normalized form into its key.
+func foldStats(rows []statRow) []CommandStat {
 	var (
 		order []string
 		byKey = map[string]*CommandStat{}
@@ -123,8 +126,7 @@ func (s *Storage) keyed(ctx context.Context, req StatsRequest) ([]CommandStat, e
 		stat.LastAt = parseStamp(last[key])
 		stats = append(stats, *stat)
 	}
-
-	return stats, nil
+	return stats
 }
 
 // limitOf is a request's row cap. Zero means twenty, which is a screen, and NoLimit every row.

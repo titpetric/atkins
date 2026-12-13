@@ -31,6 +31,11 @@ type RunFilter struct {
 
 // Runs lists run rows, newest first.
 func (s *Storage) Runs(ctx context.Context, filter RunFilter) ([]model.Run, error) {
+	return selectRows[model.Run](ctx, s.db, runsQuery(filter))
+}
+
+// runsQuery builds the statement Runs runs.
+func runsQuery(filter RunFilter) rowQuery {
 	var (
 		clauses = []string{"1 = 1"}
 		args    []any
@@ -62,20 +67,17 @@ func (s *Storage) Runs(ctx context.Context, filter RunFilter) ([]model.Run, erro
 		limit = 50
 	}
 
-	query := "SELECT * FROM run WHERE " + strings.Join(clauses, " AND ") +
-		" ORDER BY started_at DESC, id DESC LIMIT ?"
-
-	client := s.client()
-	defer client.Close()
-
-	return client.Select[model.Run](ctx, query, append(args, limit)...)
+	return rowQuery{
+		statement: "SELECT * FROM run WHERE " + strings.Join(clauses, " AND ") +
+			" ORDER BY started_at DESC, id DESC LIMIT ?",
+		args: append(args, limit),
+	}
 }
 
 // Run returns one run row by ID, or ErrNotFound.
 func (s *Storage) Run(ctx context.Context, id string) (*model.Run, error) {
-	client := s.client()
-	defer client.Close()
-
-	run, err := client.Get[model.Run](ctx, "SELECT * FROM run WHERE id = ?", id)
-	return run, notFound(err)
+	return selectFound[model.Run](ctx, s.db, rowQuery{
+		statement: "SELECT * FROM run WHERE id = ?",
+		args:      []any{id},
+	})
 }

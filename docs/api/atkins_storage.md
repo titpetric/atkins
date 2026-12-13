@@ -195,8 +195,7 @@ type CommandStat struct {
 <summary><code>type CommandUsage</code></summary>
 
 ```go
-// CommandUsage is one command key in one bucket of time: the point a
-// chart stacked by command draws.
+// CommandUsage is a command key in a time bucket: a point of a chart stacked by command.
 type CommandUsage struct {
 	// Bucket is the start of the window, as the database spells a time.
 	Bucket string
@@ -497,7 +496,7 @@ type ToolStat struct {
 <summary><code>type UsageEntry</code></summary>
 
 ```go
-// UsageEntry is one tool in one bucket of time, a point of a usage chart.
+// UsageEntry is a tool in a time bucket, a point of a usage chart.
 type UsageEntry struct {
 	// Bucket is the start of the window, as the database spells a time.
 	Bucket string `db:"bucket"`
@@ -655,7 +654,7 @@ var ErrNotFound = errors.New("not found")
 
 ### `Databases`
 
-`Databases` splits a database setting into its files, dropping empty entries.
+`Databases` splits a database setting by the list separator, dropping empty entries.
 
 ```go
 func Databases(list string) []string
@@ -663,11 +662,7 @@ func Databases(list string) []string
 
 ### `Discover`
 
-`Discover` returns the databases for dir and creates their folders. The
-workspace's and its mirrors are the files list names, $ATKINS_DB when
-list is empty, and $HOME/.atkins/atkins.db when neither names one. The
-project's is the atkins.db of the nearest .atkins folder above dir, and
-empty when that is one of the files named or there is none.
+`Discover` returns the databases for dir and creates their folders.
 
 ```go
 func Discover(dir string, list string) (Paths, error)
@@ -701,8 +696,7 @@ func NewRecorders(stores []*Storage) Recorders
 
 ### `NewStorage`
 
-`NewStorage` returns the databases a run in the working directory records
-to, as Discover names them for list and OpenAll opens them.
+`NewStorage` returns the databases a run in the working directory records to.
 
 ```go
 func NewStorage(list string) ([]*Storage, error)
@@ -710,8 +704,7 @@ func NewStorage(list string) ([]*Storage, error)
 
 ### `NewStorageAt`
 
-`NewStorageAt` returns the migrated database at path, Memory for a private
-one, creating the directory of a file.
+`NewStorageAt` returns the migrated database at path, Memory for a private one.
 
 ```go
 func NewStorageAt(ctx context.Context, path string) (*Storage, error)
@@ -761,8 +754,7 @@ func (*Storage) Close() error
 
 ### `CommandUsage`
 
-`CommandUsage` reports runs and time per command key per bucket, oldest
-first and the most expensive first within a bucket.
+`CommandUsage` reports runs and time per command key per bucket, oldest first, costliest first within a bucket.
 
 ```go
 func (*Storage) CommandUsage(ctx context.Context, req UsageRequest) ([]CommandUsage, error)
@@ -816,8 +808,7 @@ func (*Storage) Purge(ctx context.Context, req PurgeRequest) (*PurgeResult, erro
 
 ### `RawStartedAt`
 
-`RawStartedAt` returns the started_at of a command row as the database
-holds the text, or the error of an empty table.
+`RawStartedAt` returns the started_at text of a command row, or the error of an empty table.
 
 ```go
 func (*Storage) RawStartedAt(ctx context.Context) (string, error)
@@ -860,8 +851,7 @@ func (*Storage) Runs(ctx context.Context, filter RunFilter) ([]model.Run, error)
 
 ### `Samples`
 
-`Samples` returns the query error, or the commands of the request one by
-one, oldest first, each with the job above its step.
+`Samples` returns the commands of the request oldest first, or the query error.
 
 ```go
 func (*Storage) Samples(ctx context.Context, req SampleRequest) ([]Sample, error)
@@ -869,8 +859,7 @@ func (*Storage) Samples(ctx context.Context, req SampleRequest) ([]Sample, error
 
 ### `Stats`
 
-`Stats` returns the query error, or the command keys by the time they
-have taken altogether, the most expensive first.
+`Stats` returns the command keys by total time, costliest first, or the query error.
 
 ```go
 func (*Storage) Stats(ctx context.Context, req StatsRequest) ([]CommandStat, error)
@@ -887,8 +876,7 @@ func (*Storage) Tools(ctx context.Context, req StatsRequest) ([]ToolStat, error)
 
 ### `Usage`
 
-`Usage` returns the error of an unknown bucket, or the runs and time per
-tool per bucket, oldest first: the series of a usage chart.
+`Usage` returns the runs and time per tool per bucket, or the unknown bucket error.
 
 ```go
 func (*Storage) Usage(ctx context.Context, req UsageRequest) ([]UsageEntry, error)
@@ -904,8 +892,7 @@ func (Paths) All() []string
 
 ### `List`
 
-`List` returns the databases a report reads: the workspace's alone
-without a project, else both, the project's first.
+`List` returns the databases a report reads, the project's first when there is one.
 
 ```go
 func (Paths) List() []string

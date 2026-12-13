@@ -17,15 +17,20 @@ type sampleRow struct {
 	InvocationID string `db:"invocation_id"`
 }
 
-// Samples returns the query error, or the commands of the request one by
-// one, oldest first, each with the job above its step.
+// Samples returns the commands of the request oldest first, or the query error.
 func (s *Storage) Samples(ctx context.Context, req SampleRequest) ([]Sample, error) {
+	rows, err := selectRows[sampleRow](ctx, s.db, samplesQuery(req))
+	return foldRows(rows, err, foldSamples)
+}
+
+// samplesQuery builds the statement Samples runs.
+func samplesQuery(req SampleRequest) rowQuery {
 	where, args := commandWhere(req.Since, req.Until, req.Tool, req.Dir)
 
 	// The filter reads the command table alone, in a subquery: the
 	// joined run rows share its column names. A substitution outside any
 	// step names the job itself as its parent.
-	query := `SELECT
+	statement := `SELECT
 			COALESCE(command.started_at, '') AS started_at,
 			command.normalized,
 			command.kind,
@@ -45,18 +50,15 @@ func (s *Storage) Samples(ctx context.Context, req SampleRequest) ([]Sample, err
 		ORDER BY command.started_at DESC, command.id DESC`
 
 	if req.Limit > 0 {
-		query += " LIMIT ?"
+		statement += " LIMIT ?"
 		args = append(args, req.Limit)
 	}
 
-	client := s.client()
-	defer client.Close()
+	return rowQuery{statement: statement, args: args}
+}
 
-	rows, err := client.Select[sampleRow](ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-
+// foldSamples returns the rows as samples, oldest first.
+func foldSamples(rows []sampleRow) []Sample {
 	samples := make([]Sample, 0, len(rows))
 	// The query reads newest first so a limit keeps the newest; the
 	// report is oldest first, the order a chart draws a series in.
@@ -81,6 +83,5 @@ func (s *Storage) Samples(ctx context.Context, req SampleRequest) ([]Sample, err
 		}
 		samples = append(samples, sample)
 	}
-
-	return samples, nil
+	return samples
 }

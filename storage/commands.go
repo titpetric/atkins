@@ -30,6 +30,11 @@ type CommandFilter struct {
 
 // Commands lists command rows, newest first.
 func (s *Storage) Commands(ctx context.Context, filter CommandFilter) ([]model.Command, error) {
+	return selectRows[model.Command](ctx, s.db, commandsQuery(filter))
+}
+
+// commandsQuery builds the statement Commands runs.
+func commandsQuery(filter CommandFilter) rowQuery {
 	var (
 		clauses = []string{"1 = 1"}
 		args    []any
@@ -65,11 +70,9 @@ func (s *Storage) Commands(ctx context.Context, filter CommandFilter) ([]model.C
 		limit = 50
 	}
 
-	query := "SELECT * FROM command WHERE " + strings.Join(clauses, " AND ") +
-		" ORDER BY started_at DESC, id DESC LIMIT ?"
-
-	client := s.client()
-	defer client.Close()
-
-	return client.Select[model.Command](ctx, query, append(args, limit)...)
+	return rowQuery{
+		statement: "SELECT * FROM command WHERE " + strings.Join(clauses, " AND ") +
+			" ORDER BY started_at DESC, id DESC LIMIT ?",
+		args: append(args, limit),
+	}
 }
