@@ -170,8 +170,7 @@ func findDefaultJob(jobs map[string]*model.Job) (string, bool) {
 	return "", false
 }
 
-// ResolveJobDependencies returns jobs in dependency order.
-// Returns the jobs to run and any resolution errors.
+// ResolveJobDependencies returns the jobs in dependency order, or the resolution error.
 func ResolveJobDependencies(jobs map[string]*model.Job, startingJob string) ([]string, error) {
 	if len(jobs) == 0 {
 		return []string{}, nil
@@ -249,8 +248,7 @@ func resolveDependencyChain(jobs map[string]*model.Job, jobName string) ([]strin
 	return resolved, nil
 }
 
-// ValidateJobRequirements checks that all required variables are present in the context.
-// Returns an error with a clear message listing missing variables.
+// ValidateJobRequirements refuses a context missing a required variable.
 func ValidateJobRequirements(ctx *ExecutionContext, job *model.Job) error {
 	if len(job.Requires) == 0 {
 		return nil // No requirements to check

@@ -245,8 +245,7 @@ const (
 
 ### `BuildFromPipeline`
 
-`BuildFromPipeline` constructs a complete tree from a pipeline.
-Returns the root node ready for rendering.
+`BuildFromPipeline` returns the tree of a pipeline with its jobs in dependency order.
 
 ```go
 func BuildFromPipeline(pipeline *model.Pipeline, resolveDeps func(map[string]*model.Job, string) ([]string, error)) (*Node, error)
@@ -254,8 +253,7 @@ func BuildFromPipeline(pipeline *model.Pipeline, resolveDeps func(map[string]*mo
 
 ### `CompactArgList`
 
-`CompactArgList` truncates a space-separated argument list to fit within
-maxWidth characters, replacing trailing arguments with <...N more>.
+`CompactArgList` fits a space-separated argument list into maxWidth characters.
 
 ```go
 func CompactArgList(args []string, maxWidth int) string
@@ -263,8 +261,7 @@ func CompactArgList(args []string, maxWidth int) string
 
 ### `CompactArgs`
 
-`CompactArgs` trims long argument values in a command string.
-It replaces an argument longer than maxArgLen with <...N chars>.
+`CompactArgs` replaces an argument longer than maxArgLen with a size marker.
 
 ```go
 func CompactArgs(cmd string, maxArgLen int) string
@@ -320,7 +317,7 @@ func NewExecutionTree(pipelineName string) *ExecutionTree
 
 ### `NewJobNode`
 
-`NewJobNode` creates a new job node.
+`NewJobNode` returns a job node marked conditional when nested.
 
 ```go
 func NewJobNode(name string, nested bool) *Node
@@ -360,7 +357,7 @@ func NewSilentDisplay() *Display
 
 ### `NewStepNode`
 
-`NewStepNode` creates a new step node.
+`NewStepNode` returns a running step node, marked deferred when asked.
 
 ```go
 func NewStepNode(name string, deferred bool) *Node
@@ -368,7 +365,7 @@ func NewStepNode(name string, deferred bool) *Node
 
 ### `NewTreeNode`
 
-`NewTreeNode` creates a new tree node.
+`NewTreeNode` returns a tree node whose child steps AddStep adds.
 
 ```go
 func NewTreeNode(name string) *TreeNode
@@ -400,8 +397,7 @@ func SortJobsByDepth(jobNames []string) []string
 
 ### `TrimMultilineLabel`
 
-`TrimMultilineLabel` trims a multi-line string to its first line,
-appending a summary of remaining lines (e.g., "[... and 7 more]").
+`TrimMultilineLabel` returns the first line, with a count of the rest.
 
 ```go
 func TrimMultilineLabel(label string) string
@@ -433,7 +429,7 @@ func (*Builder) AddJobWithoutSteps(deps []string, jobName string, nested bool) *
 
 ### `Root`
 
-`Root` returns the root node.
+`Root` returns the tree built so far, which AddJob extends.
 
 ```go
 func (*Builder) Root() *Node
@@ -649,8 +645,7 @@ func (*Node) SetIf(condition string)
 
 ### `SetName`
 
-`SetName` returns early on a nil node.
-SetName sets the trimmed display name.
+`SetName` sets the trimmed display name, ignoring a nil node.
 
 ```go
 func (*Node) SetName(name string)
@@ -698,8 +693,7 @@ func (*Node) SetSummarize(summarize bool)
 
 ### `StatusColor`
 
-`StatusColor` will return the status indicator for the node.
-The indicator contains ANSI color sequences. Thread-safe.
+`StatusColor` returns the ANSI status indicator for the node.
 
 ```go
 func (*Node) StatusColor() string
@@ -739,7 +733,7 @@ func (*TreeNode) AddStepDeferred(stepName string) *TreeNode
 
 ### `GetChildren`
 
-`GetChildren` returns the children of a node.
+`GetChildren` returns a copy of the children as tree nodes.
 
 ```go
 func (*TreeNode) GetChildren() []*TreeNode
@@ -747,7 +741,7 @@ func (*TreeNode) GetChildren() []*TreeNode
 
 ### `GetName`
 
-`GetName` returns the name of the node.
+`GetName` returns the display name under the node's lock.
 
 ```go
 func (*TreeNode) GetName() string
@@ -755,7 +749,7 @@ func (*TreeNode) GetName() string
 
 ### `GetStatus`
 
-`GetStatus` returns the status of the node.
+`GetStatus` returns the status, which StatusColor renders.
 
 ```go
 func (*TreeNode) GetStatus() Status
@@ -803,10 +797,7 @@ func (*Trimmer) TrimLabel(label string, maxArgLen, prefixLen int) string
 
 ### `TrimToViewport`
 
-`TrimToViewport` trims a line to fit within the viewport width.
-It accounts for ANSI escape codes and adds "..." suffix when trimmed.
-The prefixLen parameter indicates how many visual characters of prefix
-(indentation, branch characters) are already used.
+`TrimToViewport` fits a line and its prefixLen prefix into the viewport width.
 
 ```go
 func (*Trimmer) TrimToViewport(line string, prefixLen int) string

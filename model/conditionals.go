@@ -14,8 +14,7 @@ type Condition string
 // to support both single string and list of strings.
 type Conditionals []Condition
 
-// UnmarshalYAML implements custom unmarshalling for Conditionals,
-// supporting single string ("enabled == true") or list of strings.
+// UnmarshalYAML reads a condition string or a list of them.
 func (cs *Conditionals) UnmarshalYAML(node *yaml.Node) error {
 	switch node.Kind {
 	case yaml.ScalarNode:
@@ -46,9 +45,7 @@ func (cs Conditionals) IsEmpty() bool {
 	return len(cs) == 0
 }
 
-// String returns a display representation of the conditions.
-// Single condition returns the expression as-is.
-// More than one condition returns each in parentheses, joined with " && ".
+// String returns the conditions joined with " && ", or the single expression as-is.
 func (cs Conditionals) String() string {
 	if len(cs) == 0 {
 		return ""

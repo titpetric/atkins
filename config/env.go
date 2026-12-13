@@ -90,8 +90,7 @@ func assign(field reflect.Value, raw string) {
 	}
 }
 
-// SplitList parses a comma separated value into a list, dropping empty
-// entries so `a,,b` and ` a , b ` both return two items.
+// SplitList returns the comma separated items of value, dropping empty ones.
 func SplitList(value string) []string {
 	parts := strings.Split(value, ",")
 

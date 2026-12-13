@@ -31,8 +31,7 @@ type WhenMatch struct {
 	File string
 }
 
-// MatchWhen reports false for an empty block or an invalid contains: expression,
-// and otherwise the first match from startDir, absolute patterns first.
+// MatchWhen reports the first match from startDir, false for an empty block.
 func MatchWhen(when *model.PipelineWhen, startDir string) (WhenMatch, bool) {
 	if when.IsEmpty() {
 		return WhenMatch{}, false
@@ -74,8 +73,7 @@ func MatchWhen(when *model.PipelineWhen, startDir string) (WhenMatch, bool) {
 	}
 }
 
-// ValidateWhen reports a when: block that can never match because its
-// contains: expression does not compile.
+// ValidateWhen refuses a block whose contains: expression does not compile.
 func ValidateWhen(when *model.PipelineWhen) error {
 	if when == nil || when.Contains == "" {
 		return nil
@@ -149,7 +147,7 @@ func fileContains(path string, re *regexp.Regexp) bool {
 	return re.Match(data)
 }
 
-// ApplyJobWhen marks Inactive each job the when: block excludes from startDir.
+// ApplyJobWhen marks Inactive each job excluded by its block from startDir.
 func ApplyJobWhen(pipelines []*model.Pipeline, startDir string) {
 	for _, pipeline := range pipelines {
 		for _, job := range pipeline.GetJobs() {

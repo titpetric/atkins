@@ -25,8 +25,7 @@ type Menu struct {
 	dirty bool
 }
 
-// NewMenu opens the document at path for editing, starting from the
-// embedded defaults when it doesn't exist yet.
+// NewMenu returns the document at path for editing, from the defaults when missing.
 func NewMenu(path string) (*Menu, error) {
 	config, err := LoadFile(path)
 	if err != nil {

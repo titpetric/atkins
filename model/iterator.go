@@ -26,8 +26,7 @@ func normalizeIterator(value string) Iterator {
 	return Iterator(value)
 }
 
-// UnmarshalYAML implements custom unmarshalling for Iterators,
-// supporting single string ("item in items") or list of strings.
+// UnmarshalYAML reads a loop string or a list of them.
 func (its *Iterators) UnmarshalYAML(node *yaml.Node) error {
 	switch node.Kind {
 	case yaml.ScalarNode:

@@ -53,7 +53,7 @@ func (e *Executor) ShellCommand(script string) *Command {
 	}
 }
 
-// Run executes a command and returns the result.
+// Run executes cmd, choosing interactive, PTY or standard I/O.
 func (e *Executor) Run(ctx context.Context, cmd *Command) Result {
 	if cmd.Interactive {
 		return e.runInteractive(ctx, cmd)
@@ -381,8 +381,7 @@ func (e *Executor) terminalSize() *pty.Winsize {
 	}
 }
 
-// Start begins execution of a command and returns a Process handle.
-// The process supports bidirectional I/O, which suits websocket transport.
+// Start begins cmd with bidirectional I/O, which suits a websocket transport.
 func (e *Executor) Start(ctx context.Context, cmd *Command) (*Process, error) {
 	execCmd := e.prepareCmd(ctx, cmd)
 

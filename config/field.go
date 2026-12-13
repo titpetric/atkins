@@ -88,8 +88,7 @@ func (f Field) String() string {
 	}
 }
 
-// Display renders the value for a listing, marking empties so a blank
-// line is never ambiguous.
+// Display returns the value, or "(not set)" for an empty one.
 func (f Field) Display() string {
 	value := f.String()
 

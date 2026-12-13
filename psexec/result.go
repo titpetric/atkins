@@ -71,13 +71,13 @@ func (r *processResult) Duration() time.Duration {
 // EmptyResult is a Result for empty/no-op commands.
 type EmptyResult struct{}
 
-// Output returns empty string.
+// Output returns "", a no-op command having written nothing.
 func (EmptyResult) Output() string { return "" }
 
-// ErrorOutput returns empty string.
+// ErrorOutput returns "", a no-op command having reported nothing.
 func (EmptyResult) ErrorOutput() string { return "" }
 
-// ExitCode returns 0.
+// ExitCode returns 0, a no-op command having exited cleanly.
 func (EmptyResult) ExitCode() int { return 0 }
 
 // Err returns nil.
@@ -86,5 +86,5 @@ func (EmptyResult) Err() error { return nil }
 // Success returns true.
 func (EmptyResult) Success() bool { return true }
 
-// Duration returns 0.
+// Duration returns 0, a no-op command having taken no time.
 func (EmptyResult) Duration() time.Duration { return 0 }

@@ -4,8 +4,7 @@ import (
 	"fmt"
 )
 
-// Validate fills empty fields from the embedded defaults, and returns an
-// error for a version newer than this build.
+// Validate fills empty fields from the defaults and refuses a newer version.
 func (c *Config) Validate() error {
 	defaults, err := Default()
 	if err != nil {

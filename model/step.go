@@ -57,8 +57,7 @@ func (s *Step) String() string {
 	return s.Name
 }
 
-// DisplayLabel returns a display label for the step, always showing prefixes.
-// Execution uses it to show which kind of operation runs.
+// DisplayLabel returns the label execution shows, always with its prefix.
 func (s *Step) DisplayLabel() string {
 	if s.Desc != "" {
 		return s.Desc
@@ -82,9 +81,7 @@ func (s *Step) DisplayLabel() string {
 	return s.Name
 }
 
-// Label returns a structured label for the step with information about how to display it.
-// showPrefix controls whether to include the type prefix (e.g., "run:", "task:").
-// HidePrefix hides the prefix in every case (for simple shorthand tasks).
+// Label returns the step's label, with its type prefix when showPrefix allows it.
 func (s *Step) Label(showPrefix bool) *Label {
 	switch {
 	case s.Task != "":
@@ -134,11 +131,7 @@ func (s *Step) Tasks() []string {
 	return strings.Fields(s.Task)
 }
 
-// Commands returns all executable commands from this step as a slice.
-// For steps with a single command (Run/Cmd), returns a slice with one element.
-// For steps with a command list (Cmds), returns the full slice.
-// An exec: step returns its argv rendered as one display string.
-// Returns an empty slice for Task steps.
+// Commands returns the step's commands, a single string for exec, none for a task.
 func (s *Step) Commands() []string {
 	if len(s.Cmds) > 0 {
 		return s.Cmds
@@ -237,9 +230,7 @@ func hasKey(node *yaml.Node, key string) bool {
 	return false
 }
 
-// Dispatch returns d.Task for a task: step.
-// Dispatch returns the first error of d.Command, called once per command.
-// Dispatch returns nil once every command has run.
+// Dispatch runs a task or each command once and returns the first error.
 func (s *Step) Dispatch(d StepDispatcher) error {
 	if s.Task != "" {
 		return d.Task(s)

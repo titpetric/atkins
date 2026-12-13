@@ -51,8 +51,7 @@ func (e Env) Environ() []string {
 // passwords.
 var sanitizedPrefixes = []string{"ATKINS_", "PLATFORM_"}
 
-// Sanitized returns nil for a nil Env,
-// otherwise a copy without atkins' own settings.
+// Sanitized returns a copy without atkins' own settings, or nil for a nil Env.
 func (e Env) Sanitized() Env {
 	if e == nil {
 		return nil

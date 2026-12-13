@@ -21,8 +21,7 @@ type Recorder struct {
 	dir     string
 }
 
-// Recorder returns nil for a nil Storage, else a recorder of the working
-// directory.
+// Recorder returns a recorder of the working directory, or nil for a nil Storage.
 func (s *Storage) Recorder() *Recorder {
 	if s == nil {
 		return nil
@@ -57,8 +56,7 @@ func (r Recorders) Record(ctx context.Context, log *eventlog.Log) error {
 	return failed
 }
 
-// Record returns nil on a nil Recorder, the write error, or the error
-// of purging the history older than Retention.
+// Record writes the log and purges the history older than Retention.
 func (r *Recorder) Record(ctx context.Context, log *eventlog.Log) error {
 	if r == nil {
 		return nil

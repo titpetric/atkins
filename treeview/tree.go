@@ -5,7 +5,7 @@ type TreeNode struct {
 	*Node
 }
 
-// NewTreeNode creates a new tree node.
+// NewTreeNode returns a tree node whose child steps AddStep adds.
 func NewTreeNode(name string) *TreeNode {
 	return &TreeNode{
 		Node: NewNode(name),
@@ -42,7 +42,7 @@ func (node *TreeNode) SetStatus(status Status) {
 	node.Node.SetStatus(status)
 }
 
-// GetChildren returns the children of a node.
+// GetChildren returns a copy of the children as tree nodes.
 func (node *TreeNode) GetChildren() []*TreeNode {
 	children := node.Node.GetChildren()
 	result := make([]*TreeNode, len(children))
@@ -52,12 +52,12 @@ func (node *TreeNode) GetChildren() []*TreeNode {
 	return result
 }
 
-// GetName returns the name of the node.
+// GetName returns the display name under the node's lock.
 func (node *TreeNode) GetName() string {
 	return node.Node.GetName()
 }
 
-// GetStatus returns the status of the node.
+// GetStatus returns the status, which StatusColor renders.
 func (node *TreeNode) GetStatus() Status {
 	return node.Node.GetStatus()
 }

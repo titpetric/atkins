@@ -19,7 +19,7 @@ func NewBuilder(pipelineName string) *Builder {
 	}
 }
 
-// Root returns the root node.
+// Root returns the tree built so far, which AddJob extends.
 func (b *Builder) Root() *Node {
 	return b.root
 }
@@ -103,8 +103,7 @@ func (b *Builder) buildStepNode(step *model.Step) *Node {
 	return stepNode
 }
 
-// BuildFromPipeline constructs a complete tree from a pipeline.
-// Returns the root node ready for rendering.
+// BuildFromPipeline returns the tree of a pipeline with its jobs in dependency order.
 func BuildFromPipeline(pipeline *model.Pipeline, resolveDeps func(map[string]*model.Job, string) ([]string, error)) (*Node, error) {
 	jobs := pipeline.Jobs
 	if len(jobs) == 0 {

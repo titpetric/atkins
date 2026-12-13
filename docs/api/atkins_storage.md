@@ -670,8 +670,7 @@ func Discover(dir string, list string) (Paths, error)
 
 ### `IsBuiltin`
 
-`IsBuiltin` reports whether a tool is a shell builtin, which the
-statistics neither record nor report.
+`IsBuiltin` reports whether a tool is a shell builtin.
 
 ```go
 func IsBuiltin(tool string) bool
@@ -679,8 +678,7 @@ func IsBuiltin(tool string) bool
 
 ### `Key`
 
-`Key` returns the report key of a command and its tool, or two empty
-strings for a builtin or a command with no tool.
+`Key` returns the report key and tool of a command, empty for a builtin or no tool.
 
 ```go
 func Key(command string) string
@@ -712,8 +710,7 @@ func NewStorageAt(ctx context.Context, path string) (*Storage, error)
 
 ### `Normalize`
 
-`Normalize` returns two empty strings for a command with no tool, else
-its stored form and tool, as the package documentation lists them.
+`Normalize` returns the stored form and tool of a command, empty for no tool.
 
 ```go
 func Normalize(command string) string
@@ -737,8 +734,7 @@ func Size(path string) int64
 
 ### `Record`
 
-`Record` returns nil on a nil Recorder, the write error, or the error
-of purging the history older than Retention.
+`Record` writes the log and purges the history older than Retention.
 
 ```go
 func (*Recorder) Record(ctx context.Context, log *eventlog.Log) error
@@ -770,8 +766,7 @@ func (*Storage) Commands(ctx context.Context, filter CommandFilter) ([]model.Com
 
 ### `Count`
 
-`Count` returns how many runs and commands started before a time, every
-row for a zero time: what a prune would remove, or what remains.
+`Count` returns the runs and commands started before before, every row for a zero time.
 
 ```go
 func (*Storage) Count(ctx context.Context, before time.Time) (*PurgeResult, error)
@@ -787,10 +782,7 @@ func (*Storage) Path() string
 
 ### `Prune`
 
-`Prune` removes every run and command started before a time, batch
-after batch until none remains, then releases the space: it vacuums
-the file and truncates its write-ahead log. A zero time keeps every
-row.
+`Prune` removes every row before before and vacuums, keeping all for a zero time.
 
 ```go
 func (*Storage) Prune(ctx context.Context, before time.Time) (*PurgeResult, error)
@@ -798,9 +790,7 @@ func (*Storage) Prune(ctx context.Context, before time.Time) (*PurgeResult, erro
 
 ### `Purge`
 
-`Purge` returns an empty result for a zero time, an error from a DELETE,
-or the rows it removed, in bounded batches, of the history started
-before req.Before.
+`Purge` removes the rows before req.Before in bounded batches, empty for a zero time.
 
 ```go
 func (*Storage) Purge(ctx context.Context, req PurgeRequest) (*PurgeResult, error)
@@ -816,9 +806,7 @@ func (*Storage) RawStartedAt(ctx context.Context) (string, error)
 
 ### `Record`
 
-`Record` returns an empty result for nothing to record, the error that
-rolls the transaction back, the commit error, or what it wrote: a run
-row per node of the tree and a command row per command the run executed.
+`Record` writes the run's rows and returns what it wrote, or the rollback error.
 
 ```go
 func (*Storage) Record(ctx context.Context, req RecordRequest) (*RecordResult, error)
@@ -826,8 +814,7 @@ func (*Storage) Record(ctx context.Context, req RecordRequest) (*RecordResult, e
 
 ### `Recorder`
 
-`Recorder` returns nil for a nil Storage, else a recorder of the working
-directory.
+`Recorder` returns a recorder of the working directory, or nil for a nil Storage.
 
 ```go
 func (*Storage) Recorder() *Recorder
@@ -867,8 +854,7 @@ func (*Storage) Stats(ctx context.Context, req StatsRequest) ([]CommandStat, err
 
 ### `Tools`
 
-`Tools` returns the query error, or the command keys rolled up per tool,
-the most expensive first.
+`Tools` returns the command keys per tool, costliest first, or the query error.
 
 ```go
 func (*Storage) Tools(ctx context.Context, req StatsRequest) ([]ToolStat, error)

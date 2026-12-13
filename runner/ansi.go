@@ -13,8 +13,7 @@ var csiPattern = regexp.MustCompile(`\x1b\[[?>]?[0-9;]*[A-Za-z]`)
 // treeview/display uses this sequence to redraw the tree.
 var cursorUpClearPattern = regexp.MustCompile(`\x1b\[(\d+)A\x1b\[J`)
 
-// Sanitize returns nil for empty input.
-// Otherwise it returns the lines a terminal shows, ANSI colours kept.
+// Sanitize returns the lines a terminal shows, keeping ANSI colours.
 func Sanitize(in string) ([]string, error) {
 	// The input is raw terminal output: CRLF line ends, a carriage return
 	// that overwrites its line, and the cursor up + clear sequences

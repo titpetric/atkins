@@ -15,8 +15,7 @@ const FileName = "config.yml"
 // Dir is the directory holding project and user configuration.
 const Dir = ".atkins"
 
-// Load returns the merged and validated configuration for a directory,
-// or the error of the default, a document or validation.
+// Load returns the merged, validated configuration for dir, or the error.
 func Load(dir string) (*Config, error) {
 	config, err := Default()
 	if err != nil {
@@ -58,8 +57,7 @@ func Paths(dir string) []string {
 	return paths
 }
 
-// Discover walks up from dir looking for .atkins/config.yml. A command
-// run deep inside a project finds the project's configuration.
+// Discover returns the .atkins/config.yml above dir, or "".
 func Discover(dir string) string {
 	if dir == "" {
 		dir, _ = os.Getwd()
@@ -83,8 +81,7 @@ func Discover(dir string) string {
 	}
 }
 
-// ProjectPath returns where a project's configuration belongs: the
-// document that exists, or the path where a new one belongs.
+// ProjectPath returns where dir's project configuration belongs.
 func ProjectPath(dir string) string {
 	if found := Discover(dir); found != "" {
 		return found
@@ -95,7 +92,7 @@ func ProjectPath(dir string) string {
 	return filepath.Join(dir, Dir, FileName)
 }
 
-// mergeFile applies one document over the configuration. A missing file is
+// mergeFile applies one document on top of the configuration. A missing file is
 // not an error: the layer is simply absent.
 func (c *Config) mergeFile(path string) error {
 	contents, err := os.ReadFile(path)
@@ -106,7 +103,7 @@ func (c *Config) mergeFile(path string) error {
 		return fmt.Errorf("read %s: %w", path, err)
 	}
 
-	// Unmarshalling over the existing struct leaves fields the
+	// Unmarshalling into the existing struct leaves fields the
 	// document doesn't mention alone. Each document is a layer
 	// and never a replacement.
 	if err := yaml.Unmarshal(contents, c); err != nil {
@@ -116,9 +113,7 @@ func (c *Config) mergeFile(path string) error {
 	return nil
 }
 
-// LoadFile reads a single document, with defaults and validation but
-// without the user layer or the environment overlay. The
-// configuration menu edits this result.
+// LoadFile returns the document at path with defaults and validation.
 func LoadFile(path string) (*Config, error) {
 	config, err := Default()
 	if err != nil {

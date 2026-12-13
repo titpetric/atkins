@@ -1063,8 +1063,7 @@ func (*Command) Update(opts ...QueryOption) string
 
 ### `UnmarshalYAML`
 
-`UnmarshalYAML` implements custom unmarshalling for Conditionals,
-supporting single string ("enabled == true") or list of strings.
+`UnmarshalYAML` reads a condition string or a list of them.
 
 ```go
 func (*Conditionals) UnmarshalYAML(node *yaml.Node) error
@@ -1072,8 +1071,7 @@ func (*Conditionals) UnmarshalYAML(node *yaml.Node) error
 
 ### `UnmarshalYAML`
 
-`UnmarshalYAML` implements custom unmarshalling for `depends_on`,
-taking a string value, or a slice of strings.
+`UnmarshalYAML` reads depends_on as a string or a list of strings.
 
 ```go
 func (*Dependencies) UnmarshalYAML(node *yaml.Node) error
@@ -1089,8 +1087,7 @@ func (*IncludeDecl) UnmarshalYAML(node *yaml.Node) error
 
 ### `UnmarshalYAML`
 
-`UnmarshalYAML` implements custom unmarshalling for Iterators,
-supporting single string ("item in items") or list of strings.
+`UnmarshalYAML` reads a loop string or a list of them.
 
 ```go
 func (*Iterators) UnmarshalYAML(node *yaml.Node) error
@@ -1122,8 +1119,7 @@ func (*Job) IsRootLevel() bool
 
 ### `ShouldShow`
 
-`ShouldShow` returns true if the tree output displays the job.
-The tree shows root jobs by default and hides nested jobs unless Show is true.
+`ShouldShow` reports whether the tree shows the job, honouring an explicit Show.
 
 ```go
 func (*Job) ShouldShow() bool
@@ -1131,8 +1127,7 @@ func (*Job) ShouldShow() bool
 
 ### `UnmarshalYAML`
 
-`UnmarshalYAML` implements custom unmarshalling for Job to trim whitespace and handle Decl.
-It also supports parsing a job from a simple string (e.g., "up: docker compose up").
+`UnmarshalYAML` reads a job as a mapping or a single-command string.
 
 ```go
 func (*Job) UnmarshalYAML(node *yaml.Node) error
@@ -1332,8 +1327,7 @@ func (*Pipeline) UnmarshalYAML(node *yaml.Node) error
 
 ### `Walk`
 
-`Walk` returns the first error fn returns, visiting "default" and then the rest sorted.
-Walk returns nil once fn has visited every job.
+`Walk` visits "default" first and the rest sorted, returning the first error.
 
 ```go
 func (*Pipeline) Walk(fn PipelineWalkFunc) error
@@ -1741,11 +1735,7 @@ func (*Run) Update(opts ...QueryOption) string
 
 ### `Commands`
 
-`Commands` returns all executable commands from this step as a slice.
-For steps with a single command (Run/Cmd), returns a slice with one element.
-For steps with a command list (Cmds), returns the full slice.
-An exec: step returns its argv rendered as one display string.
-Returns an empty slice for Task steps.
+`Commands` returns the step's commands, a single string for exec, none for a task.
 
 ```go
 func (*Step) Commands() []string
@@ -1753,9 +1743,7 @@ func (*Step) Commands() []string
 
 ### `Dispatch`
 
-`Dispatch` returns d.Task for a task: step.
-Dispatch returns the first error of d.Command, called once per command.
-Dispatch returns nil once every command has run.
+`Dispatch` runs a task or each command once and returns the first error.
 
 ```go
 func (*Step) Dispatch(d StepDispatcher) error
@@ -1763,8 +1751,7 @@ func (*Step) Dispatch(d StepDispatcher) error
 
 ### `DisplayLabel`
 
-`DisplayLabel` returns a display label for the step, always showing prefixes.
-Execution uses it to show which kind of operation runs.
+`DisplayLabel` returns the label execution shows, always with its prefix.
 
 ```go
 func (*Step) DisplayLabel() string
@@ -1788,9 +1775,7 @@ func (*Step) IsDeferred() bool
 
 ### `Label`
 
-`Label` returns a structured label for the step with information about how to display it.
-showPrefix controls whether to include the type prefix (e.g., "run:", "task:").
-HidePrefix hides the prefix in every case (for simple shorthand tasks).
+`Label` returns the step's label, with its type prefix when showPrefix allows it.
 
 ```go
 func (*Step) Label(showPrefix bool) *Label
@@ -1830,9 +1815,7 @@ func (Conditionals) IsEmpty() bool
 
 ### `String`
 
-`String` returns a display representation of the conditions.
-Single condition returns the expression as-is.
-More than one condition returns each in parentheses, joined with " && ".
+`String` returns the conditions joined with " && ", or the single expression as-is.
 
 ```go
 func (Conditionals) String() string

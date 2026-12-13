@@ -17,8 +17,7 @@ type StepDispatcher interface {
 // PipelineWalkFunc runs for each job in a pipeline during Walk.
 type PipelineWalkFunc func(name string, job *Job) error
 
-// Walk returns the first error fn returns, visiting "default" and then the rest sorted.
-// Walk returns nil once fn has visited every job.
+// Walk visits "default" first and the rest sorted, returning the first error.
 func (p *Pipeline) Walk(fn PipelineWalkFunc) error {
 	jobs := p.GetJobs()
 	keys := make([]string, 0, len(jobs))

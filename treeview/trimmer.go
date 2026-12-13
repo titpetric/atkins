@@ -61,8 +61,7 @@ func (t *Trimmer) SetViewportWidth(width int) {
 // Matches: -flag=value, --flag="value", -flag=123, etc.
 var argPattern = regexp.MustCompile(`(-+[\w-]+=)("[^"]*"|[^\s]+)`)
 
-// CompactArgs trims long argument values in a command string.
-// It replaces an argument longer than maxArgLen with <...N chars>.
+// CompactArgs replaces an argument longer than maxArgLen with a size marker.
 func CompactArgs(cmd string, maxArgLen int) string {
 	if maxArgLen <= 0 {
 		return cmd
@@ -90,10 +89,7 @@ func CompactArgs(cmd string, maxArgLen int) string {
 	})
 }
 
-// TrimToViewport trims a line to fit within the viewport width.
-// It accounts for ANSI escape codes and adds "..." suffix when trimmed.
-// The prefixLen parameter indicates how many visual characters of prefix
-// (indentation, branch characters) are already used.
+// TrimToViewport fits a line and its prefixLen prefix into the viewport width.
 func (t *Trimmer) TrimToViewport(line string, prefixLen int) string {
 	t.mu.RLock()
 	width := t.viewportWidth
@@ -183,8 +179,7 @@ func (t *Trimmer) TrimLabel(label string, maxArgLen, prefixLen int) string {
 	return t.TrimToViewport(compacted, prefixLen)
 }
 
-// CompactArgList truncates a space-separated argument list to fit within
-// maxWidth characters, replacing trailing arguments with <...N more>.
+// CompactArgList fits a space-separated argument list into maxWidth characters.
 func CompactArgList(args []string, maxWidth int) string {
 	if len(args) <= 2 {
 		return strings.Join(args, " ")
@@ -212,8 +207,7 @@ func CompactArgList(args []string, maxWidth int) string {
 	return strings.Join(args[:kept], " ") + " <..." + strconv.Itoa(remaining) + " more>"
 }
 
-// TrimMultilineLabel trims a multi-line string to its first line,
-// appending a summary of remaining lines (e.g., "[... and 7 more]").
+// TrimMultilineLabel returns the first line, with a count of the rest.
 func TrimMultilineLabel(label string) string {
 	lines := strings.Split(label, "\n")
 	if len(lines) <= 1 {

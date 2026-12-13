@@ -9,9 +9,7 @@ import (
 // ConfigNames are the default configuration file names to search for, in order of preference.
 var ConfigNames = []string{".atkins.yml", ".atkins.yaml", "atkins.yml", "atkins.yaml"}
 
-// DiscoverConfig searches for a configuration file starting from the given directory,
-// traversing parent directories until it finds a configuration file or reaches root.
-// Returns the absolute path to the configuration file and the directory containing it.
+// DiscoverConfig returns the nearest config file above startDir and its directory.
 func DiscoverConfig(startDir string) (configPath, configDir string, err error) {
 	absStart, err := filepath.Abs(startDir)
 	if err != nil {

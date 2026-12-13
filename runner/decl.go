@@ -9,9 +9,7 @@ import (
 	"github.com/titpetric/atkins/model"
 )
 
-// ProcessDecl returns an error for an include file that does not load,
-// an error for a var that does not interpolate,
-// and otherwise the include files' values with the interpolated vars over them.
+// ProcessDecl returns the merged include files and vars, or a load or interpolation error.
 func ProcessDecl(ctx *ExecutionContext, decl *model.Decl) (map[string]any, error) {
 	result := make(map[string]any)
 
@@ -73,10 +71,7 @@ func MergePipelineVariables(ctx *ExecutionContext, decl *model.Decl) error {
 	return nil
 }
 
-// MergeVariables merges variables from Decl into the execution context.
-// When both vars and env.vars are present, it resolves them together using
-// a unified dependency graph so that cross-references work correctly
-// (e.g., vars using $(echo $ENV_VAR) and env using ${{ var_name }}).
+// MergeVariables resolves vars and env.vars together, so cross-references see both.
 func MergeVariables(ctx *ExecutionContext, decl *model.Decl) error {
 	if decl == nil {
 		return nil

@@ -5,8 +5,7 @@ import (
 	"time"
 )
 
-// Count returns how many runs and commands started before a time, every
-// row for a zero time: what a prune would remove, or what remains.
+// Count returns the runs and commands started before before, every row for a zero time.
 func (s *Storage) Count(ctx context.Context, before time.Time) (*PurgeResult, error) {
 	client := s.client()
 	defer client.Close()

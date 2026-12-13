@@ -48,8 +48,7 @@ type Table struct {
 
 ### `IsTable`
 
-`IsTable` reports whether a section is a GFM pipe table: a row of cells
-followed by a separator row of dashes, colons and spaces only.
+`IsTable` reports a GFM pipe table section.
 
 ```go
 func IsTable(section string) bool
@@ -57,8 +56,7 @@ func IsTable(section string) bool
 
 ### `ParseTable`
 
-`ParseTable` returns ok=false for a section IsTable rejects, and the
-decoded table otherwise.
+`ParseTable` returns ok=false for a section IsTable rejects.
 
 ```go
 func ParseTable(section string) (*Table, bool)
@@ -66,8 +64,7 @@ func ParseTable(section string) (*Table, bool)
 
 ### `Render`
 
-`Render` returns doc unchanged without color, and with its tables and
-headings drawn in ANSI otherwise.
+`Render` returns doc unchanged without color, and with tables and headings in ANSI otherwise.
 
 ```go
 func Render(doc string, color bool) string

@@ -31,9 +31,7 @@ type RecordResult struct {
 	Commands int
 }
 
-// Record returns an empty result for nothing to record, the error that
-// rolls the transaction back, the commit error, or what it wrote: a run
-// row per node of the tree and a command row per command the run executed.
+// Record writes the run's rows and returns what it wrote, or the rollback error.
 func (s *Storage) Record(ctx context.Context, req RecordRequest) (*RecordResult, error) {
 	if s == nil || req.Log == nil || req.Log.State == nil {
 		return &RecordResult{}, nil

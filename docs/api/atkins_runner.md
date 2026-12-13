@@ -713,7 +713,7 @@ var ErrJobSkipped = errors.New("job skipped")
 
 ### `ApplyJobWhen`
 
-`ApplyJobWhen` marks Inactive each job the when: block excludes from startDir.
+`ApplyJobWhen` marks Inactive each job excluded by its block from startDir.
 
 ```go
 func ApplyJobWhen(pipelines []*model.Pipeline, startDir string)
@@ -737,9 +737,7 @@ func DefaultOptions() *Options
 
 ### `DiscoverConfig`
 
-`DiscoverConfig` searches for a configuration file starting from the given directory,
-traversing parent directories until it finds a configuration file or reaches root.
-Returns the absolute path to the configuration file and the directory containing it.
+`DiscoverConfig` returns the nearest config file above startDir and its directory.
 
 ```go
 func DiscoverConfig(startDir string) (string, error)
@@ -755,10 +753,7 @@ func DiscoverConfigFromCwd() (string, error)
 
 ### `EvaluateIf`
 
-`EvaluateIf` evaluates the If condition using expr-lang.
-Returns true if the condition holds, false if no condition or condition is false.
-With more than one condition, all must be true (AND logic).
-Returns error only for invalid expressions.
+`EvaluateIf` returns whether every condition holds, true without any, or the expression error.
 
 ```go
 func EvaluateIf(ctx *ExecutionContext) (bool, error)
@@ -766,10 +761,7 @@ func EvaluateIf(ctx *ExecutionContext) (bool, error)
 
 ### `EvaluateJobIf`
 
-`EvaluateJobIf` evaluates the If condition on a job using expr-lang.
-Returns true if the condition holds or the job has no condition.
-With more than one condition, all must be true (AND logic).
-Returns error only for invalid expressions.
+`EvaluateJobIf` returns whether every job condition holds, true without any.
 
 ```go
 func EvaluateJobIf(ctx *ExecutionContext) (bool, error)
@@ -777,10 +769,7 @@ func EvaluateJobIf(ctx *ExecutionContext) (bool, error)
 
 ### `ExpandFor`
 
-`ExpandFor` returns one context per iteration of the step's for: loop,
-nil for a step without one, and the error of an iterator that does not expand.
-More than one iterator returns their cartesian product; see IterationContext
-for the patterns an iterator takes.
+`ExpandFor` returns one context per loop iteration, nil without a loop, or the expansion error.
 
 ```go
 func ExpandFor(ctx *ExecutionContext, executeCommand func(string) (string, error)) ([]IterationContext, error)
@@ -860,8 +849,7 @@ func ListPipelinesYAML(pipelines []*model.Pipeline, opts ...OutputOptions) error
 
 ### `LoadPipeline`
 
-`LoadPipeline` loads and parses a pipeline from a yaml file.
-Returns the number of documents loaded, the parsed pipeline, and any error.
+`LoadPipeline` returns the pipelines in the file, or the read or decode error.
 
 ```go
 func LoadPipeline(filePath string) ([]*model.Pipeline, error)
@@ -869,8 +857,7 @@ func LoadPipeline(filePath string) ([]*model.Pipeline, error)
 
 ### `LoadPipelineFromReader`
 
-`LoadPipelineFromReader` loads and parses a pipeline from an io.Reader.
-Returns the parsed pipeline(s) and any error.
+`LoadPipelineFromReader` returns the documents of r, or the decode error.
 
 ```go
 func LoadPipelineFromReader(r io.Reader) ([]*model.Pipeline, error)
@@ -878,8 +865,7 @@ func LoadPipelineFromReader(r io.Reader) ([]*model.Pipeline, error)
 
 ### `MatchWhen`
 
-`MatchWhen` reports false for an empty block or an invalid contains: expression,
-and otherwise the first match from startDir, absolute patterns first.
+`MatchWhen` reports the first match from startDir, false for an empty block.
 
 ```go
 func MatchWhen(when *model.PipelineWhen, startDir string) (WhenMatch, bool)
@@ -903,10 +889,7 @@ func MergePipelineVariables(ctx *ExecutionContext, decl *model.Decl) error
 
 ### `MergeVariables`
 
-`MergeVariables` merges variables from Decl into the execution context.
-When both vars and env.vars are present, it resolves them together using
-a unified dependency graph so that cross-references work correctly
-(e.g., vars using $(echo $ENV_VAR) and env using ${{ var_name }}).
+`MergeVariables` resolves vars and env.vars together, so cross-references see both.
 
 ```go
 func MergeVariables(ctx *ExecutionContext, decl *model.Decl) error
@@ -1018,9 +1001,7 @@ func PrintYAML(v any) error
 
 ### `ProcessDecl`
 
-`ProcessDecl` returns an error for an include file that does not load,
-an error for a var that does not interpolate,
-and otherwise the include files' values with the interpolated vars over them.
+`ProcessDecl` returns the merged include files and vars, or a load or interpolation error.
 
 ```go
 func ProcessDecl(ctx *ExecutionContext, decl *model.Decl) (map[string]any, error)
@@ -1028,8 +1009,7 @@ func ProcessDecl(ctx *ExecutionContext, decl *model.Decl) (map[string]any, error
 
 ### `ResolveJobDependencies`
 
-`ResolveJobDependencies` returns jobs in dependency order.
-Returns the jobs to run and any resolution errors.
+`ResolveJobDependencies` returns the jobs in dependency order, or the resolution error.
 
 ```go
 func ResolveJobDependencies(jobs map[string]*model.Job, startingJob string) ([]string, error)
@@ -1045,8 +1025,7 @@ func RunPipeline(ctx context.Context, pipeline *model.Pipeline, opts PipelineOpt
 
 ### `Sanitize`
 
-`Sanitize` returns nil for empty input.
-Otherwise it returns the lines a terminal shows, ANSI colours kept.
+`Sanitize` returns the lines a terminal shows, keeping ANSI colours.
 
 ```go
 func Sanitize(in string) ([]string, error)
@@ -1062,8 +1041,7 @@ func StripANSI(in string) string
 
 ### `ValidateJobRequirements`
 
-`ValidateJobRequirements` checks that all required variables are present in the context.
-Returns an error with a clear message listing missing variables.
+`ValidateJobRequirements` refuses a context missing a required variable.
 
 ```go
 func ValidateJobRequirements(ctx *ExecutionContext, job *model.Job) error
@@ -1071,8 +1049,7 @@ func ValidateJobRequirements(ctx *ExecutionContext, job *model.Job) error
 
 ### `ValidateWhen`
 
-`ValidateWhen` reports a when: block that can never match because its
-contains: expression does not compile.
+`ValidateWhen` refuses a block whose contains: expression does not compile.
 
 ```go
 func ValidateWhen(when *model.PipelineWhen) error
@@ -1136,7 +1113,7 @@ func (*ContextVariables) Set(key string, value any)
 
 ### `SetResolver`
 
-`SetResolver` sets the resolver, for one that reads these same variables.
+`SetResolver` installs the function pending variables resolve through.
 
 ```go
 func (*ContextVariables) SetResolver(resolver func(string) (string, error))
@@ -1296,8 +1273,7 @@ func (Env) Environ() []string
 
 ### `Sanitized`
 
-`Sanitized` returns nil for a nil Env,
-otherwise a copy without atkins' own settings.
+`Sanitized` returns a copy without atkins' own settings, or nil for a nil Env.
 
 ```go
 func (Env) Sanitized() Env

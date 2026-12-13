@@ -9,8 +9,7 @@ import (
 // more than one command, and the row groups by the first.
 var shellOperators = []string{"|", "&&", "||", ";", ">", ">>", "<", "&"}
 
-// Normalize returns two empty strings for a command with no tool, else
-// its stored form and tool, as the package documentation lists them.
+// Normalize returns the stored form and tool of a command, empty for no tool.
 func Normalize(command string) (normalized, tool string) {
 	words := split(command)
 
@@ -168,8 +167,7 @@ const keyWords = 3
 // cost nothing worth a row.
 var builtins = []string{"set", "cd", "export", "echo", "test", "[", "true", "false", ":"}
 
-// IsBuiltin reports whether a tool is a shell builtin, which the
-// statistics neither record nor report.
+// IsBuiltin reports whether a tool is a shell builtin.
 func IsBuiltin(tool string) bool {
 	for _, builtin := range builtins {
 		if tool == builtin {
@@ -179,8 +177,7 @@ func IsBuiltin(tool string) bool {
 	return false
 }
 
-// Key returns the report key of a command and its tool, or two empty
-// strings for a builtin or a command with no tool.
+// Key returns the report key and tool of a command, empty for a builtin or no tool.
 func Key(command string) (key, tool string) {
 	var words []string
 

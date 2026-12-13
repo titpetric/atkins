@@ -7,8 +7,7 @@ import (
 	"github.com/titpetric/atkins/colors"
 )
 
-// Render returns doc unchanged without color, and with its tables and
-// headings drawn in ANSI otherwise.
+// Render returns doc unchanged without color, and with tables and headings in ANSI otherwise.
 func Render(doc string, color bool) string {
 	if !color {
 		return doc

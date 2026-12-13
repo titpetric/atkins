@@ -25,9 +25,7 @@ type PurgeResult struct {
 	Commands int64
 }
 
-// Purge returns an empty result for a zero time, an error from a DELETE,
-// or the rows it removed, in bounded batches, of the history started
-// before req.Before.
+// Purge removes the rows before req.Before in bounded batches, empty for a zero time.
 func (s *Storage) Purge(ctx context.Context, req PurgeRequest) (*PurgeResult, error) {
 	result := &PurgeResult{}
 	before := stamp(req.Before)

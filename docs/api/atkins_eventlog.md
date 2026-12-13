@@ -327,8 +327,7 @@ func TreeNodeToStateNode(node *treeview.TreeNode) *StateNode
 
 ### `Document`
 
-`Document` returns nil on a nil Logger, else the finished log: the
-metadata, the state tree, every event and the summary.
+`Document` returns nil on a nil Logger, else the finished log.
 
 ```go
 func (*Logger) Document(state *StateNode, summary *RunSummary) *Log
@@ -352,7 +351,7 @@ func (*Logger) GetEvents() []*Event
 
 ### `GetStartTime`
 
-`GetStartTime` returns the start time of the run.
+`GetStartTime` returns the start time, or the zero time on a nil Logger.
 
 ```go
 func (*Logger) GetStartTime() time.Time
@@ -376,8 +375,7 @@ func (*Logger) LogExec(result Result, id, run string, start float64, durationMs 
 
 ### `Write`
 
-`Write` writes the final event log to the file. A logger with no file
-path writes nothing and reports no error.
+`Write` writes the final log to the file, or nothing when it has no file path.
 
 ```go
 func (*Logger) Write(state *StateNode, summary *RunSummary) error

@@ -73,7 +73,7 @@ func NewContextVariablesWithResolver(pending map[string]any, resolver func(strin
 	return cv
 }
 
-// SetResolver sets the resolver, for one that reads these same variables.
+// SetResolver installs the function pending variables resolve through.
 func (v *ContextVariables) SetResolver(resolver func(string) (string, error)) {
 	v.mu.Lock()
 	defer v.mu.Unlock()

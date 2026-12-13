@@ -110,8 +110,7 @@ func (l *Logger) elapsed() float64 {
 	return time.Since(l.startTime).Seconds()
 }
 
-// Document returns nil on a nil Logger, else the finished log: the
-// metadata, the state tree, every event and the summary.
+// Document returns nil on a nil Logger, else the finished log.
 func (l *Logger) Document(state *StateNode, summary *RunSummary) *Log {
 	if l == nil {
 		return nil
@@ -127,8 +126,7 @@ func (l *Logger) Document(state *StateNode, summary *RunSummary) *Log {
 	}
 }
 
-// Write writes the final event log to the file. A logger with no file
-// path writes nothing and reports no error.
+// Write writes the final log to the file, or nothing when it has no file path.
 func (l *Logger) Write(state *StateNode, summary *RunSummary) error {
 	if l == nil || l.filePath == "" {
 		return nil
@@ -142,7 +140,7 @@ func (l *Logger) Write(state *StateNode, summary *RunSummary) error {
 	return os.WriteFile(l.filePath, data, 0o644)
 }
 
-// GetStartTime returns the start time of the run.
+// GetStartTime returns the start time, or the zero time on a nil Logger.
 func (l *Logger) GetStartTime() time.Time {
 	if l == nil {
 		return time.Time{}

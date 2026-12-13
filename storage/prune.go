@@ -6,10 +6,7 @@ import (
 	"time"
 )
 
-// Prune removes every run and command started before a time, batch
-// after batch until none remains, then releases the space: it vacuums
-// the file and truncates its write-ahead log. A zero time keeps every
-// row.
+// Prune removes every row before before and vacuums, keeping all for a zero time.
 func (s *Storage) Prune(ctx context.Context, before time.Time) (*PurgeResult, error) {
 	total := &PurgeResult{}
 	for {

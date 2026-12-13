@@ -16,7 +16,7 @@ type Options struct {
 	DefaultShell string
 }
 
-// DefaultOptions returns the default options.
+// DefaultOptions returns bash with no timeout.
 func DefaultOptions() *Options {
 	return &Options{
 		DefaultTimeout: 0, // No timeout

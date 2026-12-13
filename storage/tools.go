@@ -25,8 +25,7 @@ type ToolStat struct {
 	Failures int64
 }
 
-// Tools returns the query error, or the command keys rolled up per tool,
-// the most expensive first.
+// Tools returns the command keys per tool, costliest first, or the query error.
 func (s *Storage) Tools(ctx context.Context, req StatsRequest) ([]ToolStat, error) {
 	stats, err := s.keyed(ctx, req)
 	if err != nil {

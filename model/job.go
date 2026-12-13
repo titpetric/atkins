@@ -77,8 +77,7 @@ func (j *Job) IsRootLevel() bool {
 	return true
 }
 
-// ShouldShow returns true if the tree output displays the job.
-// The tree shows root jobs by default and hides nested jobs unless Show is true.
+// ShouldShow reports whether the tree shows the job, honouring an explicit Show.
 func (j *Job) ShouldShow() bool {
 	// Always show if explicitly marked with show: true
 	if j.Show != nil {
@@ -88,8 +87,7 @@ func (j *Job) ShouldShow() bool {
 	return j.IsRootLevel()
 }
 
-// UnmarshalYAML implements custom unmarshalling for Job to trim whitespace and handle Decl.
-// It also supports parsing a job from a simple string (e.g., "up: docker compose up").
+// UnmarshalYAML reads a job as a mapping or a single-command string.
 func (j *Job) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind == yaml.ScalarNode {
 		// Simple string job - treat as a job with a single step

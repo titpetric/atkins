@@ -10,10 +10,7 @@ import (
 
 var directVariableRegex = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 
-// EvaluateIf evaluates the If condition using expr-lang.
-// Returns true if the condition holds, false if no condition or condition is false.
-// With more than one condition, all must be true (AND logic).
-// Returns error only for invalid expressions.
+// EvaluateIf returns whether every condition holds, true without any, or the expression error.
 func EvaluateIf(ctx *ExecutionContext) (bool, error) {
 	s := ctx.Step
 	if s.If.IsEmpty() {
@@ -33,10 +30,7 @@ func EvaluateIf(ctx *ExecutionContext) (bool, error) {
 	return true, nil
 }
 
-// EvaluateJobIf evaluates the If condition on a job using expr-lang.
-// Returns true if the condition holds or the job has no condition.
-// With more than one condition, all must be true (AND logic).
-// Returns error only for invalid expressions.
+// EvaluateJobIf returns whether every job condition holds, true without any.
 func EvaluateJobIf(ctx *ExecutionContext) (bool, error) {
 	job := ctx.Job
 	if job == nil || job.If.IsEmpty() {
@@ -108,10 +102,7 @@ func evaluateIfExpression(ifExpr string, ctx *ExecutionContext) (bool, error) {
 	}
 }
 
-// ExpandFor returns one context per iteration of the step's for: loop,
-// nil for a step without one, and the error of an iterator that does not expand.
-// More than one iterator returns their cartesian product; see IterationContext
-// for the patterns an iterator takes.
+// ExpandFor returns one context per loop iteration, nil without a loop, or the expansion error.
 func ExpandFor(ctx *ExecutionContext, executeCommand func(string) (string, error)) ([]IterationContext, error) {
 	s := ctx.Step
 	if s.For.IsEmpty() {

@@ -11,8 +11,7 @@ type Table struct {
 	Rows    [][]string
 }
 
-// IsTable reports whether a section is a GFM pipe table: a row of cells
-// followed by a separator row of dashes, colons and spaces only.
+// IsTable reports a GFM pipe table section.
 func IsTable(section string) bool {
 	lines := strings.Split(section, "\n")
 	if len(lines) < 2 {
@@ -21,8 +20,7 @@ func IsTable(section string) bool {
 	return isRow(lines[0]) && isSeparatorRow(lines[1])
 }
 
-// ParseTable returns ok=false for a section IsTable rejects, and the
-// decoded table otherwise.
+// ParseTable returns ok=false for a section IsTable rejects.
 func ParseTable(section string) (*Table, bool) {
 	if !IsTable(section) {
 		return nil, false

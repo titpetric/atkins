@@ -202,8 +202,7 @@ func Default() (*Config, error)
 
 ### `Discover`
 
-`Discover` walks up from dir looking for .atkins/config.yml. A command
-run deep inside a project finds the project's configuration.
+`Discover` returns the .atkins/config.yml above dir, or "".
 
 ```go
 func Discover(dir string) string
@@ -219,8 +218,7 @@ func EnvironmentNames() map[string]string
 
 ### `Load`
 
-`Load` returns the merged and validated configuration for a directory,
-or the error of the default, a document or validation.
+`Load` returns the merged, validated configuration for dir, or the error.
 
 ```go
 func Load(dir string) (*Config, error)
@@ -228,9 +226,7 @@ func Load(dir string) (*Config, error)
 
 ### `LoadFile`
 
-`LoadFile` reads a single document, with defaults and validation but
-without the user layer or the environment overlay. The
-configuration menu edits this result.
+`LoadFile` returns the document at path with defaults and validation.
 
 ```go
 func LoadFile(path string) (*Config, error)
@@ -238,8 +234,7 @@ func LoadFile(path string) (*Config, error)
 
 ### `NewMenu`
 
-`NewMenu` opens the document at path for editing, starting from the
-embedded defaults when it doesn't exist yet.
+`NewMenu` returns the document at path for editing, from the defaults when missing.
 
 ```go
 func NewMenu(path string) (*Menu, error)
@@ -255,8 +250,7 @@ func Paths(dir string) []string
 
 ### `ProjectPath`
 
-`ProjectPath` returns where a project's configuration belongs: the
-document that exists, or the path where a new one belongs.
+`ProjectPath` returns where dir's project configuration belongs.
 
 ```go
 func ProjectPath(dir string) string
@@ -264,8 +258,7 @@ func ProjectPath(dir string) string
 
 ### `SplitList`
 
-`SplitList` parses a comma separated value into a list, dropping empty
-entries so `a,,b` and `a , b` both return two items.
+`SplitList` returns the comma separated items of value, dropping empty ones.
 
 ```go
 func SplitList(value string) []string
@@ -313,8 +306,7 @@ func (*Config) Save(path string) error
 
 ### `Validate`
 
-`Validate` fills empty fields from the embedded defaults, and returns an
-error for a version newer than this build.
+`Validate` fills empty fields from the defaults and refuses a newer version.
 
 ```go
 func (*Config) Validate() error
@@ -338,8 +330,7 @@ func (*Menu) SetIO(w io.Writer, r io.Reader)
 
 ### `Display`
 
-`Display` renders the value for a listing, marking empties so a blank
-line is never ambiguous.
+`Display` returns the value, or "(not set)" for an empty one.
 
 ```go
 func (Field) Display() string

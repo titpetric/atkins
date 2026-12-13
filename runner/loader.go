@@ -13,8 +13,7 @@ import (
 	"github.com/titpetric/atkins/model"
 )
 
-// LoadPipeline loads and parses a pipeline from a yaml file.
-// Returns the number of documents loaded, the parsed pipeline, and any error.
+// LoadPipeline returns the pipelines in the file, or the read or decode error.
 func LoadPipeline(filePath string) ([]*model.Pipeline, error) {
 	// Read the raw file content
 	data, err := os.ReadFile(filePath)
@@ -40,8 +39,7 @@ func LoadPipeline(filePath string) ([]*model.Pipeline, error) {
 	return pipelines, nil
 }
 
-// LoadPipelineFromReader loads and parses a pipeline from an io.Reader.
-// Returns the parsed pipeline(s) and any error.
+// LoadPipelineFromReader returns the documents of r, or the decode error.
 func LoadPipelineFromReader(r io.Reader) ([]*model.Pipeline, error) {
 	// Parse with plain YAML first (no expression evaluation)
 	decoder := yaml.NewDecoder(r)

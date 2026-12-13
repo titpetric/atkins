@@ -93,8 +93,7 @@ func NoDirExists(t testing.TB, path string, msg ...any) {
 	}
 }
 
-// JSONEq checks that two JSON documents carry the same value, ignoring
-// key order and whitespace.
+// JSONEq checks that two JSON documents carry the same value, key order and spacing aside.
 func JSONEq(t testing.TB, expected, actual string, msg ...any) {
 	var want, got any
 	if err := json.Unmarshal([]byte(expected), &want); err != nil {
@@ -128,8 +127,7 @@ func ElementsMatch(t testing.TB, listA, listB any, msg ...any) {
 	}
 }
 
-// Eventually polls condition every tick until it returns true or
-// waitFor elapses.
+// Eventually polls condition every tick until true or waitFor elapses.
 func Eventually(t testing.TB, condition func() bool, waitFor, tick time.Duration, msg ...any) {
 	ticker := time.NewTicker(tick)
 	defer ticker.Stop()

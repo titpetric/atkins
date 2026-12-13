@@ -169,7 +169,7 @@ type Result interface {
 
 ### `DefaultOptions`
 
-`DefaultOptions` returns the default options.
+`DefaultOptions` returns bash with no timeout.
 
 ```go
 func DefaultOptions() *Options
@@ -209,7 +209,7 @@ func NewWithOptions(opts *Options) *Executor
 
 ### `Run`
 
-`Run` executes a command and returns the result.
+`Run` executes cmd, choosing interactive, PTY or standard I/O.
 
 ```go
 func (*Executor) Run(ctx context.Context, cmd *Command) Result
@@ -233,8 +233,7 @@ func (*Executor) ShellCommand(script string) *Command
 
 ### `Start`
 
-`Start` begins execution of a command and returns a Process handle.
-The process supports bidirectional I/O, which suits websocket transport.
+`Start` begins cmd with bidirectional I/O, which suits a websocket transport.
 
 ```go
 func (*Executor) Start(ctx context.Context, cmd *Command) (*Process, error)
@@ -322,7 +321,7 @@ func (*Process) Write(b []byte) (int, error)
 
 ### `Duration`
 
-`Duration` returns 0.
+`Duration` returns 0, a no-op command having taken no time.
 
 ```go
 func (EmptyResult) Duration() time.Duration
@@ -338,7 +337,7 @@ func (EmptyResult) Err() error
 
 ### `ErrorOutput`
 
-`ErrorOutput` returns empty string.
+`ErrorOutput` returns "", a no-op command having reported nothing.
 
 ```go
 func (EmptyResult) ErrorOutput() string
@@ -346,7 +345,7 @@ func (EmptyResult) ErrorOutput() string
 
 ### `ExitCode`
 
-`ExitCode` returns 0.
+`ExitCode` returns 0, a no-op command having exited cleanly.
 
 ```go
 func (EmptyResult) ExitCode() int
@@ -354,7 +353,7 @@ func (EmptyResult) ExitCode() int
 
 ### `Output`
 
-`Output` returns empty string.
+`Output` returns "", a no-op command having written nothing.
 
 ```go
 func (EmptyResult) Output() string

@@ -44,7 +44,7 @@ func NewNode(name string) *Node {
 	}
 }
 
-// NewJobNode creates a new job node.
+// NewJobNode returns a job node marked conditional when nested.
 func NewJobNode(name string, nested bool) *Node {
 	node := NewNode(name)
 	if nested {
@@ -53,7 +53,7 @@ func NewJobNode(name string, nested bool) *Node {
 	return node
 }
 
-// NewStepNode creates a new step node.
+// NewStepNode returns a running step node, marked deferred when asked.
 func NewStepNode(name string, deferred bool) *Node {
 	node := NewNode(name)
 	node.Status = StatusRunning
@@ -75,8 +75,7 @@ func NewCmdNode(name string) *Node {
 	return NewNode(name)
 }
 
-// StatusColor will return the status indicator for the node.
-// The indicator contains ANSI color sequences. Thread-safe.
+// StatusColor returns the ANSI status indicator for the node.
 func (n *Node) StatusColor() string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -129,8 +128,7 @@ func (n *Node) Label() string {
 	return colors.White(name)
 }
 
-// SetName returns early on a nil node.
-// SetName sets the trimmed display name.
+// SetName sets the trimmed display name, ignoring a nil node.
 func (n *Node) SetName(name string) {
 	if n == nil {
 		return

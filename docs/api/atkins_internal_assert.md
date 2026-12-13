@@ -186,8 +186,7 @@ func Errorf(t testing.TB, format string, rest ...any)
 
 ### `Eventually`
 
-`Eventually` polls condition every tick until it returns true or
-waitFor elapses.
+`Eventually` polls condition every tick until true or waitFor elapses.
 
 ```go
 func Eventually(t testing.TB, condition func() bool, waitFor, tick time.Duration, msg ...any)
@@ -243,8 +242,7 @@ func IsIncreasing(t testing.TB, value any, msg ...any)
 
 ### `JSONEq`
 
-`JSONEq` checks that two JSON documents carry the same value, ignoring
-key order and whitespace.
+`JSONEq` checks that two JSON documents carry the same value, key order and spacing aside.
 
 ```go
 func JSONEq(t testing.TB, expected, actual string, msg ...any)
