@@ -2,13 +2,6 @@
 id: "echo_twice"
 name: "Steps starting with 'echo ' run once"
 
-# A step whose command starts with "echo " has its stdout promoted to the
-# tree label. That output is read from the single run of the command; an
-# earlier version re-ran the command to harvest it, which applied the
-# redirect below twice and reported from-echo: 2.
-#
-# Expected: from-echo: 1, from-printf: 1
-
 vars:
   log: /tmp/atkins-echo-twice.log
 
