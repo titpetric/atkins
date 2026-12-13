@@ -254,6 +254,16 @@ func TestJob_GetAliases(t *testing.T) {
 	assert.Equal(t, []string{"b"}, (&model.Job{Aliases: []string{"b"}}).GetAliases())
 }
 
+// TestJob_Children checks steps win over cmds, and neither returns nil.
+func TestJob_Children(t *testing.T) {
+	t.Parallel()
+
+	step := &model.Step{Run: "echo"}
+	assert.Equal(t, []*model.Step{step}, (&model.Job{Steps: []*model.Step{step}}).Children())
+	assert.Equal(t, []*model.Step{step}, (&model.Job{Cmds: []*model.Step{step}}).Children())
+	assert.Nil(t, (&model.Job{}).Children())
+}
+
 // TestJob_ShouldShow checks a root job shows, a nested job hides, and show:
 // sets the visibility of either.
 func TestJob_ShouldShow(t *testing.T) {
