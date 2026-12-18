@@ -45,15 +45,24 @@ func takesValue(flags *pflag.FlagSet, arg string) bool {
 		return false
 	}
 
-	var flag *pflag.Flag
-	switch {
-	case len(arg) > 2 && arg[1] == '-':
-		flag = flags.Lookup(arg[2:])
-	case arg[1] != '-':
-		flag = flags.ShorthandLookup(arg[1:])
+	if arg[1] == '-' {
+		flag := flags.Lookup(arg[2:])
+		return flag != nil && flag.Value.Type() != "bool"
 	}
 
-	return flag != nil && flag.Value.Type() != "bool"
+	// A non-boolean shorthand takes the rest of the cluster, or the next argument.
+	shorthands := arg[1:]
+	for i := 0; i < len(shorthands); i++ {
+		flag := flags.ShorthandLookup(shorthands[i : i+1])
+		if flag == nil {
+			return false
+		}
+		if flag.Value.Type() == "bool" {
+			continue
+		}
+		return i == len(shorthands)-1
+	}
+	return false
 }
 
 // HelpFlags returns one flag set carrying every flag atkins defines.

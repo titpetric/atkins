@@ -30,6 +30,9 @@ func TestHelpRequested(t *testing.T) {
 		{name: "after the argument separator", args: []string{"--", "--help"}, want: false},
 		{name: "a job called help", args: []string{"help"}, want: false},
 		{name: "unrelated flags", args: []string{"-l", "--json"}, want: false},
+		{name: "a multi-character shorthand", args: []string{"-file", "atkins.yml", "--help"}, want: true},
+		{name: "a clustered value flag", args: []string{"-lf", "--help"}, want: false},
+		{name: "clustered boolean flags leave help a job", args: []string{"-ly", "--help"}, want: true},
 	}
 
 	for _, test := range tests {
