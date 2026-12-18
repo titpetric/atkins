@@ -1,6 +1,7 @@
 package runner_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -132,4 +133,19 @@ func TestSubstitutionRunsOncePerStep(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "value-resolved", strings.TrimSpace(string(data)))
 	})
+}
+
+// A canceled run stops the shell a $(...) substitution would start.
+func TestSubstitutionStopsWithContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	run := &runner.ExecutionContext{
+		Context:   ctx,
+		Variables: runner.NewContextVariables(nil),
+		Env:       runner.Env{},
+	}
+
+	_, err := runner.InterpolateCommand("echo $(sleep 60)", run)
+	assert.Error(t, err)
 }

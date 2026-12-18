@@ -89,7 +89,11 @@ func runSubstitution(ctx *ExecutionContext, command string) substitutionResult {
 		DefaultDir: ctx.Dir,
 		DefaultEnv: ctx.Env.Environ(),
 	})
-	cmdResult := exec.Run(context.Background(), exec.ShellCommand(command))
+	runCtx := ctx.Context
+	if runCtx == nil {
+		runCtx = context.Background()
+	}
+	cmdResult := exec.Run(runCtx, exec.ShellCommand(command))
 	durationMs := time.Since(startTime).Milliseconds()
 
 	outcome := substitutionResult{
