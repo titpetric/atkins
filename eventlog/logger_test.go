@@ -3,6 +3,7 @@ package eventlog
 import (
 	"os"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	yaml "gopkg.in/yaml.v3"
@@ -164,18 +165,20 @@ func TestLogger_Write(t *testing.T) {
 }
 
 func TestLogger_GetElapsed(t *testing.T) {
-	tmpFile := "test_elapsed.yml"
-	t.Cleanup(func() {
-		_ = os.Remove(tmpFile) // ignore error, file may not exist
+	synctest.Test(t, func(t *testing.T) {
+		tmpFile := "test_elapsed.yml"
+		t.Cleanup(func() {
+			_ = os.Remove(tmpFile) // ignore error, file may not exist
+		})
+
+		logger := NewLogger(tmpFile, "test-pipeline", "test.yml", false)
+		assert.NotNil(t, logger)
+
+		time.Sleep(10 * time.Millisecond)
+
+		elapsed := logger.GetElapsed()
+		assert.Greater(t, elapsed, 0.0)
 	})
-
-	logger := NewLogger(tmpFile, "test-pipeline", "test.yml", false)
-	assert.NotNil(t, logger)
-
-	time.Sleep(10 * time.Millisecond)
-
-	elapsed := logger.GetElapsed()
-	assert.Greater(t, elapsed, 0.0)
 }
 
 func TestLogger_DebugGoroutineID(t *testing.T) {

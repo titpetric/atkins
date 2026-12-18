@@ -151,7 +151,7 @@ func TestProcess_Resize(t *testing.T) {
 	exec := psexec.New()
 	ctx := context.Background()
 
-	cmd := psexec.NewShellCommand("sleep 0.1")
+	cmd := psexec.NewShellCommand("cat")
 	proc, err := exec.Start(ctx, cmd)
 	assert.NoError(t, err)
 	defer func() { assert.NoError(t, proc.Close()) }()
@@ -159,6 +159,7 @@ func TestProcess_Resize(t *testing.T) {
 	err = proc.Resize(40, 120)
 	assert.NoError(t, err)
 
+	assert.NoError(t, proc.Close())
 	proc.Wait()
 }
 
@@ -197,7 +198,7 @@ func TestProcess_PID(t *testing.T) {
 	exec := psexec.New()
 	ctx := context.Background()
 
-	cmd := psexec.NewShellCommand("sleep 0.1")
+	cmd := psexec.NewShellCommand("cat")
 	proc, err := exec.Start(ctx, cmd)
 	assert.NoError(t, err)
 	defer func() { assert.NoError(t, proc.Close()) }()
@@ -205,6 +206,7 @@ func TestProcess_PID(t *testing.T) {
 	pid := proc.PID()
 	assert.Greater(t, pid, 0)
 
+	assert.NoError(t, proc.Close())
 	proc.Wait()
 }
 
@@ -272,9 +274,6 @@ func TestProcess_ContextCancellation_KillsProcess(t *testing.T) {
 	// Wait for process to finish
 	result := proc.Wait()
 	assert.False(t, result.Success())
-
-	// Wait for the OS to clean up
-	time.Sleep(50 * time.Millisecond)
 
 	// Verify process is dead using kill -0
 	checkCmd := exec.Command("kill", "-0", fmt.Sprintf("%d", pid))

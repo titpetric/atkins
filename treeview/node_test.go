@@ -2,6 +2,7 @@ package treeview
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/titpetric/atkins/colors"
@@ -82,13 +83,15 @@ func TestSetStatus(t *testing.T) {
 	})
 
 	t.Run("updates timestamp on status change", func(t *testing.T) {
-		node := NewNode("test")
-		oldTime := node.UpdatedAt
+		synctest.Test(t, func(t *testing.T) {
+			node := NewNode("test")
+			oldTime := node.UpdatedAt
 
-		time.Sleep(1 * time.Millisecond)
-		node.SetStatus(StatusRunning)
+			time.Sleep(time.Millisecond)
+			node.SetStatus(StatusRunning)
 
-		assert.True(t, node.UpdatedAt.After(oldTime))
+			assert.True(t, node.UpdatedAt.After(oldTime))
+		})
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/titpetric/atkins/internal/assert"
 	"github.com/titpetric/atkins/psexec"
@@ -221,7 +222,9 @@ func TestPsexec_Timeout(t *testing.T) {
 	ctx := context.Background()
 	exec := psexec.New()
 
-	result := exec.Run(ctx, psexec.NewShellCommand("sleep 0.1 && echo 'done'"))
-	assert.True(t, result.Success())
-	assert.Contains(t, result.Output(), "done")
+	cmd := psexec.NewShellCommand("sleep 10")
+	cmd.Timeout = 20 * time.Millisecond
+	result := exec.Run(ctx, cmd)
+
+	assert.False(t, result.Success())
 }
