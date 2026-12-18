@@ -1,6 +1,7 @@
 package psexec
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -25,11 +26,17 @@ type Process struct {
 	mu     sync.Mutex
 	done   chan struct{}
 	closed bool
+
+	// cancel releases the timeout Start applied, called once Wait returns.
+	cancel context.CancelFunc
 }
 
 // wait waits for the process to complete and captures the result.
 func (p *Process) wait() {
 	err := p.cmd.Wait()
+	if p.cancel != nil {
+		p.cancel()
+	}
 
 	p.mu.Lock()
 	defer p.mu.Unlock()

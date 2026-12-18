@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -131,12 +130,8 @@ func TestExecutor_Run_WithTimeout(t *testing.T) {
 
 func TestExecutor_Run_ContextCancellation(t *testing.T) {
 	exec := psexec.New()
-	ctx, cancel := context.WithCancel(context.Background())
-
-	go func() {
-		time.Sleep(50 * time.Millisecond)
-		cancel()
-	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
 
 	cmd := psexec.NewShellCommand("sleep 10")
 	result := exec.Run(ctx, cmd)
@@ -312,6 +307,35 @@ func TestExecutor_RunWithIO_WithStdin(t *testing.T) {
 	assert.Contains(t, output.String(), "hello")
 }
 
+func TestExecutor_RunWithIO_Timeout(t *testing.T) {
+	exec := psexec.New()
+	ctx := context.Background()
+
+	cmd := psexec.NewShellCommand("sleep 10")
+	cmd.Timeout = 20 * time.Millisecond
+	result := exec.RunWithIO(ctx, nil, nil, cmd)
+
+	assert.False(t, result.Success())
+}
+
+func TestExecutor_Start_Timeout(t *testing.T) {
+	exec := psexec.New()
+	ctx := context.Background()
+
+	cmd := psexec.NewShellCommand("sleep 10")
+	cmd.Timeout = 20 * time.Millisecond
+	proc, err := exec.Start(ctx, cmd)
+	assert.NoError(t, err)
+	defer func() { assert.NoError(t, proc.Close()) }()
+
+	select {
+	case <-proc.Done():
+		assert.False(t, proc.Wait().Success())
+	case <-time.After(2 * time.Second):
+		t.Fatal("Start ignored the command timeout")
+	}
+}
+
 func TestExecutor_Interactive_NoTerminal(t *testing.T) {
 	// When stdin is not a terminal, interactive mode should fail gracefully
 	// with exit code 1 and a descriptive error.
@@ -329,28 +353,24 @@ func TestExecutor_Interactive_NoTerminal(t *testing.T) {
 
 func TestExecutor_Interactive_NoTerminal_ProcessCleanup(t *testing.T) {
 	// When term.MakeRaw fails, Run must wait for and reap the
-	// already-started process.
+	// already-started process before it returns.
 	exec := psexec.New()
 	ctx := context.Background()
 
-	// Use a command that writes a marker file to prove it ran
-	marker := fmt.Sprintf("/tmp/atkins_test_marker_%d", time.Now().UnixNano())
-	cmd := psexec.NewShellCommand(fmt.Sprintf("touch %s && sleep 0.1", marker))
-	cmd.Interactive = true
-	result := exec.Run(ctx, cmd)
+	done := make(chan psexec.Result, 1)
+	go func() {
+		cmd := psexec.NewShellCommand("sleep 10")
+		cmd.Interactive = true
+		done <- exec.Run(ctx, cmd)
+	}()
 
-	assert.False(t, result.Success())
-	assert.Equal(t, 1, result.ExitCode())
-
-	// Wait for the process to create the marker (it starts before MakeRaw fails)
-	time.Sleep(200 * time.Millisecond)
-
-	// The marker proves the process started
-	_, err := os.Stat(marker)
-	// Process may or may not have had time to create the file before
-	// ptmx.Close sent SIGHUP, but either way the process should not be a zombie.
-	_ = err
-	os.Remove(marker)
+	select {
+	case result := <-done:
+		assert.False(t, result.Success())
+		assert.Equal(t, 1, result.ExitCode())
+	case <-time.After(2 * time.Second):
+		t.Fatal("Run left its process unreaped")
+	}
 }
 
 func TestExecutor_Interactive_NoTerminal_DoesNotHang(t *testing.T) {
@@ -381,7 +401,7 @@ func TestExecutor_WithPTY_CapturesAllOutput(t *testing.T) {
 	exec := psexec.New()
 	ctx := context.Background()
 
-	cmd := psexec.NewShellCommand("echo first && sleep 0.05 && echo last")
+	cmd := psexec.NewShellCommand("echo first && echo last")
 	cmd.UsePTY = true
 	result := exec.Run(ctx, cmd)
 
@@ -462,7 +482,7 @@ func TestExecutor_WithPTY_Timeout(t *testing.T) {
 	go func() {
 		cmd := psexec.NewShellCommand("sleep 60")
 		cmd.UsePTY = true
-		cmd.Timeout = 100 * time.Millisecond
+		cmd.Timeout = 20 * time.Millisecond
 		done <- exec.Run(ctx, cmd)
 	}()
 
@@ -476,7 +496,8 @@ func TestExecutor_WithPTY_Timeout(t *testing.T) {
 
 func TestExecutor_WithPTY_ContextCancel(t *testing.T) {
 	exec := psexec.New()
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
 
 	done := make(chan psexec.Result, 1)
 	go func() {
@@ -484,9 +505,6 @@ func TestExecutor_WithPTY_ContextCancel(t *testing.T) {
 		cmd.UsePTY = true
 		done <- exec.Run(ctx, cmd)
 	}()
-
-	time.Sleep(50 * time.Millisecond)
-	cancel()
 
 	select {
 	case result := <-done:

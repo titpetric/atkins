@@ -111,6 +111,9 @@ type Process struct {
 	mu     sync.Mutex
 	done   chan struct{}
 	closed bool
+
+	// cancel releases the timeout Start applied, called once Wait returns.
+	cancel context.CancelFunc
 }
 ```
 

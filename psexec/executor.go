@@ -262,6 +262,9 @@ func (e *Executor) RunWithIO(ctx context.Context, stdout io.Writer, stdin io.Rea
 	startTime := time.Now()
 	defer func() { result.duration = time.Since(startTime) }()
 
+	ctx, cancel := e.applyTimeout(ctx, cmd)
+	defer cancel()
+
 	execCmd := e.prepareCmd(ctx, cmd)
 
 	ptmx, err := e.startPTY(execCmd)
@@ -383,10 +386,13 @@ func (e *Executor) terminalSize() *pty.Winsize {
 
 // Start begins cmd with bidirectional I/O, which suits a websocket transport.
 func (e *Executor) Start(ctx context.Context, cmd *Command) (*Process, error) {
+	ctx, cancel := e.applyTimeout(ctx, cmd)
+
 	execCmd := e.prepareCmd(ctx, cmd)
 
 	ptmx, err := e.startPTY(execCmd)
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 
@@ -396,6 +402,7 @@ func (e *Executor) Start(ctx context.Context, cmd *Command) (*Process, error) {
 		result:    &processResult{stdout: new(bytes.Buffer), stderr: new(bytes.Buffer)},
 		startTime: time.Now(),
 		done:      make(chan struct{}),
+		cancel:    cancel,
 	}
 
 	go proc.wait()
