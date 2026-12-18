@@ -34,5 +34,5 @@ func start(stdout io.Writer, args []string) error {
 	app := cli.NewApp("atkins")
 	app.AddCommand("run", "Run pipeline", Pipeline)
 	app.DefaultCommand = "run"
-	return app.Run()
+	return app.RunWithArgs(args)
 }
