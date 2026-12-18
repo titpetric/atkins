@@ -14,9 +14,13 @@ tasks:
 
   install: go install .
 
-  release: atkins run release
+  release:
+    cmds:
+      - atkins run default
+      - atkins run install
+
   fmt: atkins run fmt
-  test: atkins run test
+  test: atkins run test:simple
 
   record:
     cmds:
@@ -26,23 +30,18 @@ tasks:
 
   record:fixtures:
     cmds:
-      - asciinema rec --cols 80 --rows 25 -t "Atkins detach example" -c "atkins -file tests/detach.yml" examples/detach.yml.cast
+      - asciinema rec --cols 80 --rows 25 -t "Atkins detach example" -c "atkins --file tests/detach.yml" examples/detach.yml.cast
       - $HOME/.cargo/bin/agg examples/detach.yml.cast examples/detach.yml.gif
-      - asciinema rec --cols 80 --rows 25 -t "Atkins depends_on example" -c "atkins -file tests/depends_on.yml" examples/depends_on.yml.cast
+      - asciinema rec --cols 80 --rows 25 -t "Atkins depends_on example" -c "atkins --file tests/depends_on.yml" examples/depends_on.yml.cast
       - $HOME/.cargo/bin/agg examples/depends_on.yml.cast examples/depends_on.yml.gif
-      - asciinema rec --cols 80 --rows 25 -t "Atkins root_jobs example" -c "atkins -file tests/root_jobs.yml" examples/root_jobs.yml.cast
+      - asciinema rec --cols 80 --rows 25 -t "Atkins root_jobs example" -c "atkins --file tests/root_jobs.yml" examples/root_jobs.yml.cast
       - $HOME/.cargo/bin/agg examples/root_jobs.yml.cast examples/root_jobs.yml.gif
-      - asciinema rec --cols 80 --rows 25 -t "Atkins nested example" -c "atkins -file tests/nested.yml" examples/nested.yml.cast
-      - $HOME/.cargo/bin/agg examples/nested.yml.cast examples/nested.yml.gif
 
   record:gif:
     cmds:
-      - asciinema rec --cols 100 --rows 25 -t "$(yq .name .atkins.yml)" -c "atkins" atkins.cast
+      - asciinema rec --cols 100 --rows 25 -t "$(yq .name atkins.yml)" -c "atkins" atkins.cast
       - $HOME/.cargo/bin/agg atkins.cast atkins.gif
 
   test:fixtures:
     cmds:
-      - ./tests/detach.yml
-      - ./tests/depends_on.yml
-      - ./tests/root_jobs.yml
-      - ./tests/nested.yml
+      - atkins run test:fixtures
